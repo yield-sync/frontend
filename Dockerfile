@@ -14,7 +14,7 @@ RUN npm install
 RUN npm run build
 
 # Start the preview server
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+CMD ["npm", "run", "start"]
 
 # Expose the preview server port
 EXPOSE 4173

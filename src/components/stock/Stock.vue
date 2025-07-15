@@ -115,6 +115,7 @@
 	import { useRoute } from "vue-router";
 	import useAppStore from "@/stores/App";
 	import TradingViewWidgetCharting from "../tradingview-widgets/TradingViewWidgetCharting.vue";
+	import StockChart from "./StockChart.vue";
 
 	const route = useRoute();
 	const appStore = useAppStore();

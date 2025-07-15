@@ -26,7 +26,9 @@ export default defineStore<"App", State, Getters, Actions>(
 		state: () =>
 		{
 			return {
-				baseAPIURL: import.meta.env.MODE === "development" ? import.meta.env.VITE_DEV_SERVER_URL : "",
+				mode: import.meta.env.MODE,
+				baseAPIURL: import.meta.env.MODE === "development" ? "https://localhost:5000" : "",
+
 				loggedIn: (localStorage.getItem("authToken") && localStorage.getItem("authToken") != "") ? true : false,
 				portfolios: [
 				],
