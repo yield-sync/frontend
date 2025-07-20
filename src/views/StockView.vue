@@ -1,5 +1,5 @@
 <template>
-	<Stock :symbol="symbol"/>
+	<Stock :isin="isin"/>
 </template>
 
 <script lang="ts" setup>
@@ -8,5 +8,5 @@
 
 	const route = useRoute();
 
-	const symbol = route.params.symbol;
+	const isin = route.params.isin;
 </script>

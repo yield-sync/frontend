@@ -4,8 +4,11 @@
 			elevation="0">
 			<VCardText>
 				<VRow v-if="stock">
-					<VCol cols="8">
+					<VCol cols="12" class="pb-0">
 						<h1>{{ stock.name }} ({{ stock.symbol }})</h1>
+					</VCol>
+
+					<VCol cols="8">
 						<h4 class="text-light">{{ stock.sector }} • {{ stock.industry }}</h4>
 					</VCol>
 
@@ -58,15 +61,21 @@
 							<VCol cols="12">
 								<h3>IPO Date</h3>
 
-								<p>
-									{{ stock.ipo_date }}
-								</p>
+								<p>{{ stock.ipo_date }}</p>
+							</VCol>
+
+							<VCol  cols="12">
+								<h3 class="text-Primary">Refreshed</h3>
+
+								<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
+
+								<h3 v-else class="text-light">Not Refreshed</h3>
 							</VCol>
 						</VRow>
 					</VCol>
 
 					<VCol cols="10">
-						<StockChart :symbol="stock.symbol" />
+						<StockChart :isin="stock.isin" />
 					</VCol>
 
 					<VCol cols="12">
@@ -75,15 +84,7 @@
 						<p>{{ stock.description }}</p>
 					</VCol>
 
-					<VCol  cols="6">
-						<h3 class="text-Primary">Refreshed</h3>
-
-						<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
-
-						<h3 v-else class="text-light">Not Refreshed</h3>
-					</VCol>
-
-					<VCol cols="6">
+					<VCol cols="12">
 						<h3 class="text-Primary">Price On Refresh</h3>
 
 						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
@@ -108,20 +109,25 @@
 	import axios from "axios";
 	import { ref, onMounted, watch } from "vue";
 	import { useRoute } from "vue-router";
-	import useAppStore from "@/stores/App";
+
 	import StockChart from "./StockChart.vue";
+
+	import useAppStore from "../../stores/App";
+	import useStockStore from "../../stores/Stock";
+
 
 	const route = useRoute();
 	const appStore = useAppStore();
+	const stockStore = useStockStore();
 
 	const props = defineProps({
-		symbol: [
+		isin: [
 			String,
 			Number,
 		]
 	});
 
-	const symbol = ref(props.symbol);
+	const isin = ref(props.isin);
 	const stock = ref();
 	const requestError = ref("");
 	const loading = ref(true);
@@ -140,10 +146,14 @@
 
 		try
 		{
-			const response = await authAxios.get(`/stock/read/${symbol.value}`);
+			const response = await authAxios.get(`/stock/read/${isin.value}`);
 
-			stock.value = response.data.stock;
+			stockStore.addStock(isin.value, response.data.stock);
+
+			stock.value = stockStore.stock[isin.value];
+
 			stock.value.refreshed = response.data.refreshed;
+
 		}
 		catch (error)
 		{
@@ -165,11 +175,11 @@
 	watch(
 		() =>
 		{
-			return route.params.symbol;
+			return route.params.isin;
 		},
-		async (newSymbol) =>
+		async (newIsin) =>
 		{
-			symbol.value = newSymbol;
+			isin.value = newIsin;
 
 			requestError.value = null;
 			stock.value = null;

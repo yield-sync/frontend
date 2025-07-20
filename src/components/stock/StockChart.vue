@@ -22,19 +22,23 @@
 	import { onMounted, ref } from "vue";
 
 	import useAppStore from "../../stores/App";
+	import useStockStore from "../../stores/Stock";
 
+
+	const appStore = useAppStore();
+	const stockStore = useStockStore();
 
 	const loading = ref(true);
 
 	const chartRef = ref(null);
 	const candles = ref([]);
-	const appStore = useAppStore();
 	const requestError = ref("");
+	const symbol = ref(null);
+
 
 	const props = defineProps({
-		symbol: [
+		isin: [
 			String,
-			Number,
 		]
 	});
 
@@ -71,7 +75,9 @@
 
 		try
 		{
-			const response = await authAxios.get(`/stock-candle-1m/read/${props.symbol}`);
+			const symbol = stockStore.stock[props.isin].symbol;
+
+			const response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
 
 			candles.value = convertCandles(response.data.candles);
 
@@ -87,6 +93,15 @@
 	{
 		loading.value = true;
 
+		if (!stockStore.stock[props.isin])
+		{
+			requestError.value = "Stock not found.";
+			loading.value = false;
+			return;
+		}
+
+		symbol.value = stockStore.stock[props.isin].symbol;
+
 		await getStockCandle1m();
 
 		loading.value = false;
@@ -96,7 +111,7 @@
 			data: {
 				datasets: [
 					{
-						label: props.symbol,
+						label: symbol.value,
 						barThickness: 12,
 						data: candles.value,
 						borderColors: {
