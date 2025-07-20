@@ -1,89 +1,84 @@
 <template>
-	<VContainer style="max-width: 600px;">
+	<VContainer>
 		<VCard v-if="!loading" color="dark-light" class="mx-auto" rounded="xl"
 			elevation="0">
 			<VCardText>
-				<VRow v-if="stockProfile">
-					<VCol cols="12">
-						<TradingViewWidgetCharting :symbol="stockProfile.symbol" class="w-100"/>
+				<VRow v-if="stock">
+					<VCol cols="8">
+						<h1>{{ stock.name }} ({{ stock.symbol }})</h1>
+						<h4 class="text-light">{{ stock.sector }} • {{ stock.industry }}</h4>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">ISIN</h3>
-
-						<h3 class="text-light">{{ stockProfile.isin }}</h3>
+					<VCol cols="4">
+						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.isin }}</h3>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">Exchange</h3>
+					<VCol cols="2">
+						<VRow>
+							<VCol cols="12">
+								<div class="w-100 bg-green rounded-lg">
+									<h1 class="text-center text-light px-0 py-0">${{ Number(stock.price_on_refresh).toFixed(2) }}</h1>
+								</div>
+							</VCol>
 
-						<h3 class="text-light">{{ stockProfile.exchange.toUpperCase() }}</h3>
+							<VCol cols="12">
+								<h3 class="text-Primary">Website</h3>
+
+								<a :href="stock.website" target="_blank" style="text-decoration: none;">
+									<span class="text-light">
+										{{ stock.website }}
+									</span>
+								</a>
+							</VCol>
+
+							<VCol cols="12">
+								<h3>Address</h3>
+
+								<p>
+									{{ stock.address }}
+									{{ stock.city }},
+									{{ stock.state }}
+									{{ stock.zip }}
+									{{ stock.country }}
+								</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3 class="text-Primary">Full Tile Employee</h3>
+
+								<p>{{ stock.full_time_employees }}</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3 class="text-Primary">CEO</h3>
+
+								<p>{{ stock.ceo }}</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3>IPO Date</h3>
+
+								<p>
+									{{ stock.ipo_date }}
+								</p>
+							</VCol>
+						</VRow>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">Sector</h3>
-
-						<h3 class="text-light">{{ stockProfile.sector }}</h3>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">Industry</h3>
-
-						<h3 class="text-light">{{ stockProfile.industry }}</h3>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">CEO</h3>
-
-						<p>{{ stockProfile.ceo }}</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">Full Tile Employee</h3>
-
-						<p>{{ stockProfile.full_time_employees }}</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3>Address</h3>
-
-						<p>
-							{{ stockProfile.address }}
-							{{ stockProfile.city }},
-							{{ stockProfile.state }}
-							{{ stockProfile.zip }}
-							{{ stockProfile.country }}
-						</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3>IPO Date</h3>
-
-						<p>
-							{{ stockProfile.ipo_date }}
-						</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">Website</h3>
-
-						<a :href="stockProfile.website" target="_blank" style="text-decoration: none;">
-							<span class="text-light">
-								{{ stockProfile.website }}
-							</span>
-						</a>
+					<VCol cols="10">
+						<StockChart :symbol="stock.symbol" />
 					</VCol>
 
 					<VCol cols="12">
 						<h3 class="text-Primary">Description</h3>
 
-						<p>{{ stockProfile.description }}</p>
+						<p>{{ stock.description }}</p>
 					</VCol>
 
 					<VCol  cols="6">
 						<h3 class="text-Primary">Refreshed</h3>
 
-						<h3 v-if="stockProfile.refreshed" class="text-success">Refreshed</h3>
+						<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
 
 						<h3 v-else class="text-light">Not Refreshed</h3>
 					</VCol>
@@ -91,7 +86,7 @@
 					<VCol cols="6">
 						<h3 class="text-Primary">Price On Refresh</h3>
 
-						<h3 class="text-light">{{ Number(stockProfile.price_on_refresh) }}</h3>
+						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
 					</VCol>
 				</VRow>
 
@@ -114,7 +109,6 @@
 	import { ref, onMounted, watch } from "vue";
 	import { useRoute } from "vue-router";
 	import useAppStore from "@/stores/App";
-	import TradingViewWidgetCharting from "../tradingview-widgets/TradingViewWidgetCharting.vue";
 	import StockChart from "./StockChart.vue";
 
 	const route = useRoute();
@@ -128,12 +122,12 @@
 	});
 
 	const symbol = ref(props.symbol);
-	const stockProfile = ref();
+	const stock = ref();
 	const requestError = ref("");
 	const loading = ref(true);
 
 
-	const search = async () =>
+	const getStock = async () =>
 	{
 		loading.value = true;
 
@@ -148,10 +142,8 @@
 		{
 			const response = await authAxios.get(`/stock/read/${symbol.value}`);
 
-			console.log(response);
-
-			stockProfile.value = response.data.stock;
-			stockProfile.value.refreshed = response.data.refreshed;
+			stock.value = response.data.stock;
+			stock.value.refreshed = response.data.refreshed;
 		}
 		catch (error)
 		{
@@ -164,9 +156,9 @@
 	onMounted(async () =>
 	{
 		requestError.value = null;
-		stockProfile.value = null;
+		stock.value = null;
 
-		await search();
+		await getStock();
 	});
 
 	// 🔁 Watch route change
@@ -180,9 +172,9 @@
 			symbol.value = newSymbol;
 
 			requestError.value = null;
-			stockProfile.value = null;
+			stock.value = null;
 
-			await search();
+			await getStock();
 		}
 	);
 </script>

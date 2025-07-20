@@ -19,7 +19,7 @@ export const colors = {
 	info: "rgb(33, 150, 243)",
 	success: "rgb(11, 175, 16)",
 	warning: "rgb(251, 140, 0)0",
-	light: "rgb(200, 200, 200)",
+	light: "rgba(255, 255, 255, 1)",
 	dark: "rgb(38, 43, 46)",
 	"dark-light": "rgb(45, 51, 54)",
 	danger: "rgb(255, 82, 82)",

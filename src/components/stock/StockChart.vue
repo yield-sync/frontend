@@ -1,17 +1,43 @@
+<template>
+	<div class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
+		<canvas ref="chartRef"></canvas>
+	</div>
+
+	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
+</template>
+
 <script setup>
-	import { onMounted, ref } from "vue";
-	import {Chart,
+	import axios from "axios";
+	import {
+		Chart,
 		TimeScale,
 		LinearScale,
 		Tooltip,
 		Title,
 		Legend,
-		Filler} from "chart.js";
-	import {CandlestickController,
-		CandlestickElement} from "chartjs-chart-financial";
+		Filler
+	} from "chart.js";
+	import {CandlestickController, CandlestickElement} from "chartjs-chart-financial";
 	import "chartjs-adapter-date-fns";
+	import { onMounted, ref } from "vue";
 
-	// Register Chart.js components
+	import useAppStore from "../../stores/App";
+
+
+	const loading = ref(true);
+
+	const chartRef = ref(null);
+	const candles = ref([]);
+	const appStore = useAppStore();
+	const requestError = ref("");
+
+	const props = defineProps({
+		symbol: [
+			String,
+			Number,
+		]
+	});
+
 	Chart.register(
 		TimeScale,
 		LinearScale,
@@ -23,82 +49,106 @@
 		CandlestickElement
 	);
 
-	const chartRef = ref(null);
-
-	onMounted(() =>
+	const getStockCandle1m = async () =>
 	{
-		const ctx = chartRef.value.getContext("2d");
+		function convertCandles(data)
+		{
+			return data.map(({ open, close, high, low, start }) => ({
+				x: new Date(start),
+				c: Number(close),
+				h: Number(high),
+				l: Number(low),
+				o: Number(open),
+			}));
+		}
 
-		new Chart(ctx, {
+		const authAxios = axios.create({
+			baseURL: `${appStore.baseAPIURL}/api`,
+			headers: {
+				authorization: `Bearer ${localStorage.getItem("authToken")}`,
+			},
+		});
+
+		try
+		{
+			const response = await authAxios.get(`/stock-candle-1m/read/${props.symbol}`);
+
+			candles.value = convertCandles(response.data.candles);
+
+			console.log(candles.value);
+		}
+		catch (error)
+		{
+			requestError.value = error.response?.data.message || error.message;
+		}
+	};
+
+	onMounted(async () =>
+	{
+		loading.value = true;
+
+		await getStockCandle1m();
+
+		loading.value = false;
+
+		new Chart(chartRef.value.getContext("2d"), {
 			type: "candlestick",
 			data: {
 				datasets: [
 					{
-						label: "ETH/USD",
-						barThickness: 12, data: [
-							{
-								x: new Date("2023-07-01"),
-								o: 1800,
-								h: 1850,
-								l: 1750,
-								c: 1820
-							},
-							{
-								x: new Date("2023-07-02"),
-								o: 1820,
-								h: 1900,
-								l: 1800,
-								c: 1880
-							},
-							{
-								x: new Date("2023-07-03"),
-								o: 1820,
-								h: 1900,
-								l: 1800,
-								c: 1880
-							},
-							{
-								x: new Date("2023-07-04"),
-								o: 1820,
-								h: 1900,
-								l: 1800,
-								c: 1880
-							},
-							{
-								x: new Date("2023-07-05"),
-								o: 1820,
-								h: 1900,
-								l: 1800,
-								c: 1880
-							},
-						],
-						color: {
-							up: "#26a69a",
-							down: "#ef5350",
-							unchanged: "#999"
+						label: props.symbol,
+						barThickness: 12,
+						data: candles.value,
+						borderColors: {
+							up: "green",
+							down: "red",
+							unchanged: "white"
+						},
+						backgroundColors: {
+							up: "green",
+							down: "red",
+							unchanged: "white"
 						}
 					},
 				]
 			},
 			options: {
-				responsive: true,
 				maintainAspectRatio: false,
 				plugins: {
 					legend: {
-						display: false
+						display: false,
 					},
 					tooltip: {
-						mode: "index",
-						intersect: false
-					}
+						mode: "nearest",
+						intersect: true,
+						callbacks: {
+							title: (tooltipItems) => {
+								// Show date
+								const item = tooltipItems[0];
+								const date = new Date(item.raw.x);
+								// e.g., "Jul 20, 2025, 9:31:00 AM"
+								return date.toLocaleString();
+							},
+							label: () => {
+								// Suppress default label
+								return '';
+							},
+							afterBody: (tooltipItems) => {
+								const item = tooltipItems[0];
+								const { o, h, l, c } = item.raw;
+								return [
+									`Open: $${o.toFixed(2)}`,
+									`High: $${h.toFixed(2)}`,
+									`Low: $${l.toFixed(2)}`,
+									`Close: $${c.toFixed(2)}`
+								];
+							}
+						}
+					},
 				},
 				scales: {
 					x: {
 						type: "time",
-						time: {
-							unit: "day",
-							tooltipFormat: "MMM dd"
-						},
 						ticks: {
 							source: "auto",
 							maxRotation: 0,
@@ -106,7 +156,6 @@
 						}
 					},
 					y: {
-						beginAtZero: false,
 						ticks: {
 							callback: (value) =>
 							{
@@ -114,14 +163,8 @@
 							}
 						}
 					}
-				}
+				},
 			}
 		});
 	});
 </script>
-
-<template>
-	<div class="w-100" style="position: relative; height: 600px;">
-		<canvas ref="chartRef" class="w-100"></canvas>
-	</div>
-</template>
