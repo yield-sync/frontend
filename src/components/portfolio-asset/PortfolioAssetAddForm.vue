@@ -46,7 +46,7 @@
 					<VRow
 						v-if="queryResult.length > 0"
 						v-for="(a, i) in queryResult"
-						:key="a.isin"
+						:key="a.cik"
 						class="w-100 cursor-pointer my-0"
 						:class="selectedSuggestionIndex === i ? 'bg-primary text-dark' : 'text-light'"
 						@click="selectedSuggestionIndex = i"
@@ -193,7 +193,7 @@
 		try
 		{
 			const portfolioAssetIdentifier = addAssetType.value == 0 ? {
-				stock_isin: queryResult.value[selectedSuggestionIndex.value].isin,
+				stock_cik: queryResult.value[selectedSuggestionIndex.value].cik,
 			} : {
 				cryptocurrency_id: queryResult.value[selectedSuggestionIndex.value].id,
 			};

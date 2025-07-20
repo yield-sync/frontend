@@ -35,7 +35,7 @@
 		>
 			<VRow
 				v-for="(a, i) in suggestions"
-				:key="a.isin"
+				:key="a.cik"
 				class="w-100 m-0 px-2 py-2"
 				no-gutters
 				:class="{
@@ -43,7 +43,7 @@
 				}"
 				@mouseenter="hoveredIndex = i"
 				@mouseleave="hoveredIndex = null"
-				@mousedown.prevent="navigateToStock(a.isin)"
+				@mousedown.prevent="navigateToStock(a.cik)"
 			>
 				<VCol cols="2" sm="2" md="3">
 					<span class="text-primary">{{ a.symbol }}</span>
@@ -99,9 +99,9 @@
 		hideSuggestions();
 	}
 
-	function navigateToStock(isin)
+	function navigateToStock(cik)
 	{
-		router.push(`/stock/${isin}`);
+		router.push(`/stock/${cik}`);
 		clearSearch();
 	}
 
@@ -155,7 +155,7 @@
 		{
 			if (suggestions.value.length > 0 && suggestions.value[0].symbol.toUpperCase() == query.value.toUpperCase())
 			{
-				navigateToStock(suggestions.value[0].isin);
+				navigateToStock(suggestions.value[0].cik);
 				return;
 			}
 
@@ -171,7 +171,7 @@
 
 				if (res.status === 201)
 				{
-					navigateToStock(res.data.createdStock.isin);
+					navigateToStock(res.data.createdStock.cik);
 				}
 			}
 			catch (error)
@@ -183,7 +183,7 @@
 		else
 		{
 			const selected = suggestions.value[selectedIndex.value];
-			if (selected) navigateToStock(selected.isin);
+			if (selected) navigateToStock(selected.cik);
 		}
 	}
 

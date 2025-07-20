@@ -30,9 +30,9 @@ export default defineStore<"Stock", State, Getters, Actions>(
 		},
 
 		actions: {
-			addStock(isin: string, stock: object)
+			addStock(cik: string, stock: object)
 			{
-				this.stock[isin] = stock;
+				this.stock[cik] = stock;
 			}
 		},
 	}

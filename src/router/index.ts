@@ -32,7 +32,7 @@ export default createRouter({
 			component: PortfolioView
 		},
 		{
-			path: "/stock/:isin",
+			path: "/stock/:cik",
 			name: "stock",
 			component: StockView,
 		},

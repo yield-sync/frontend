@@ -13,7 +13,7 @@
 					</VCol>
 
 					<VCol cols="4">
-						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.isin }}</h3>
+						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.cik }}</h3>
 					</VCol>
 
 					<VCol cols="2">
@@ -75,7 +75,7 @@
 					</VCol>
 
 					<VCol cols="10">
-						<StockChart :isin="stock.isin" />
+						<StockChart :cik="stock.cik" />
 					</VCol>
 
 					<VCol cols="12">
@@ -121,13 +121,13 @@
 	const stockStore = useStockStore();
 
 	const props = defineProps({
-		isin: [
+		cik: [
 			String,
 			Number,
 		]
 	});
 
-	const isin = ref(props.isin);
+	const cik = ref(props.cik);
 	const stock = ref();
 	const requestError = ref("");
 	const loading = ref(true);
@@ -146,11 +146,11 @@
 
 		try
 		{
-			const response = await authAxios.get(`/stock/read/${isin.value}`);
+			const response = await authAxios.get(`/stock/read/${cik.value}`);
 
-			stockStore.addStock(isin.value, response.data.stock);
+			stockStore.addStock(cik.value, response.data.stock);
 
-			stock.value = stockStore.stock[isin.value];
+			stock.value = stockStore.stock[cik.value];
 
 			stock.value.refreshed = response.data.refreshed;
 
@@ -175,11 +175,11 @@
 	watch(
 		() =>
 		{
-			return route.params.isin;
+			return route.params.cik;
 		},
 		async (newIsin) =>
 		{
-			isin.value = newIsin;
+			cik.value = newIsin;
 
 			requestError.value = null;
 			stock.value = null;

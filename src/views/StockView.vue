@@ -1,5 +1,5 @@
 <template>
-	<Stock :isin="isin"/>
+	<Stock :cik="cik"/>
 </template>
 
 <script lang="ts" setup>
@@ -8,5 +8,5 @@
 
 	const route = useRoute();
 
-	const isin = route.params.isin;
+	const cik = route.params.cik;
 </script>
