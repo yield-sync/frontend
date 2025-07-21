@@ -23,6 +23,7 @@ export const colors = {
 	dark: "rgb(38, 43, 46)",
 	"dark-light": "rgb(45, 51, 54)",
 	danger: "rgb(255, 82, 82)",
+	green: "#008000"
 };
 
 
