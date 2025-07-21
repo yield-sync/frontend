@@ -19,8 +19,16 @@
 					<VCol cols="2">
 						<VRow>
 							<VCol cols="12">
-								<div class="w-100 bg-green rounded-lg">
-									<h1 class="text-center text-light px-0 py-0">${{ Number(stock.price_on_refresh).toFixed(2) }}</h1>
+								<div class="rounded-lg bg-green">
+									<h1 class="text-center text-light mx-0 my-0 px-0 py-0">
+										{{
+											Number(
+												stockCandle1mStore.stockCandle1m?.[stock.cik]?.[
+													0
+												]?.c ?? stock.price_on_refresh
+											).toFixed(2)
+										}}
+									</h1>
 								</div>
 							</VCol>
 
@@ -114,11 +122,13 @@
 
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
+	import useStockCandle1mStore from "../../stores/StockCandle1m";
 
 
 	const route = useRoute();
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
+	const stockCandle1mStore = useStockCandle1mStore();
 
 	const props = defineProps({
 		cik: [

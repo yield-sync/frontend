@@ -7,6 +7,8 @@
 </template>
 
 <script setup>
+	import "chartjs-adapter-date-fns";
+
 	import axios from "axios";
 	import {
 		Chart,
@@ -17,16 +19,17 @@
 		Legend,
 		Filler
 	} from "chart.js";
-	import {CandlestickController, CandlestickElement} from "chartjs-chart-financial";
-	import "chartjs-adapter-date-fns";
+	import { CandlestickController, CandlestickElement } from "chartjs-chart-financial";
 	import { onMounted, ref } from "vue";
 
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
+	import useStockCandle1mStore from "../../stores/StockCandle1m";
 
 
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
+	const stockCandle1mStore = useStockCandle1mStore();
 
 	const loading = ref(true);
 
@@ -37,7 +40,7 @@
 
 
 	const props = defineProps({
-		isin: [
+		cik: [
 			String,
 		]
 	});
@@ -75,13 +78,15 @@
 
 		try
 		{
-			const symbol = stockStore.stock[props.isin].symbol;
+			const symbol = stockStore.stock[props.cik].symbol;
 
 			const response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
 
-			candles.value = convertCandles(response.data.candles);
+			const foramttedcandles = convertCandles(response.data.candles);
 
-			console.log(candles.value);
+			candles.value = foramttedcandles;
+
+			stockCandle1mStore.addStockCandle1m(props.cik, foramttedcandles);
 		}
 		catch (error)
 		{
@@ -93,14 +98,14 @@
 	{
 		loading.value = true;
 
-		if (!stockStore.stock[props.isin])
+		if (!stockStore.stock[props.cik])
 		{
 			requestError.value = "Stock not found.";
 			loading.value = false;
 			return;
 		}
 
-		symbol.value = stockStore.stock[props.isin].symbol;
+		symbol.value = stockStore.stock[props.cik].symbol;
 
 		await getStockCandle1m();
 
