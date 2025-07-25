@@ -1,7 +1,12 @@
 <template>
 	<VContainer>
-		<VCard v-if="!loading" color="dark-light" class="mx-auto" rounded="xl"
-			elevation="0">
+		<VCard
+			v-if="!loading"
+			color="dark-light"
+			class="mx-auto"
+			rounded="xl"
+			elevation="0"
+		>
 			<VCardText>
 				<VRow v-if="stock">
 					<VCol cols="12" class="pb-0">
@@ -100,7 +105,7 @@
 				</VRow>
 
 				<div v-else>
-					<h2 class="text-center text-danger">Something went wrong with viewing stock</h2>
+					<h2 class="text-center text-danger">{{ requestError }}</h2>
 				</div>
 			</VCardText>
 		</VCard>
@@ -108,8 +113,6 @@
 		<div v-else>
 			<h2 class="text-center text-warning">Loading..</h2>
 		</div>
-
-		<h2 class="text-center text-error">{{ requestError }}</h2>
 	</VContainer>
 </template>
 
