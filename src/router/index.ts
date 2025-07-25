@@ -32,7 +32,7 @@ export default createRouter({
 			component: PortfolioView
 		},
 		{
-			path: "/stock/:symbol",
+			path: "/stock/:cik",
 			name: "stock",
 			component: StockView,
 		},

@@ -1,102 +1,111 @@
 <template>
-	<VContainer style="max-width: 600px;">
-		<VCard v-if="!loading" color="dark-light" class="mx-auto" rounded="xl"
-			elevation="0">
+	<VContainer>
+		<VCard
+			v-if="!loading"
+			color="dark-light"
+			class="mx-auto"
+			rounded="xl"
+			elevation="0"
+		>
 			<VCardText>
-				<VRow v-if="stockProfile">
-					<VCol cols="12">
-						<TradingViewWidgetCharting :symbol="stockProfile.symbol" class="w-100"/>
+				<VRow v-if="stock">
+					<VCol cols="12" class="pb-0">
+						<h1>{{ stock.name }} ({{ stock.symbol }})</h1>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">ISIN</h3>
-
-						<h3 class="text-light">{{ stockProfile.isin }}</h3>
+					<VCol cols="8">
+						<h4 class="text-light">{{ stock.sector }} • {{ stock.industry }}</h4>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">Exchange</h3>
-
-						<h3 class="text-light">{{ stockProfile.exchange.toUpperCase() }}</h3>
+					<VCol cols="4">
+						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.cik }}</h3>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">Sector</h3>
+					<VCol cols="2">
+						<VRow>
+							<VCol cols="12">
+								<div class="rounded-lg bg-green">
+									<h1 class="text-center text-light mx-0 my-0 px-0 py-0">
+										{{
+											Number(
+												stockCandle1mStore.stockCandle1m?.[stock.cik]?.[
+													0
+												]?.c ?? stock.price_on_refresh
+											).toFixed(2)
+										}}
+									</h1>
+								</div>
+							</VCol>
 
-						<h3 class="text-light">{{ stockProfile.sector }}</h3>
+							<VCol cols="12">
+								<h3 class="text-Primary">Website</h3>
+
+								<a :href="stock.website" target="_blank" style="text-decoration: none;">
+									<span class="text-light">
+										{{ stock.website }}
+									</span>
+								</a>
+							</VCol>
+
+							<VCol cols="12">
+								<h3>Address</h3>
+
+								<p>
+									{{ stock.address }}
+									{{ stock.city }},
+									{{ stock.state }}
+									{{ stock.zip }}
+									{{ stock.country }}
+								</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3 class="text-Primary">Full Tile Employee</h3>
+
+								<p>{{ stock.full_time_employees }}</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3 class="text-Primary">CEO</h3>
+
+								<p>{{ stock.ceo }}</p>
+							</VCol>
+
+							<VCol cols="12">
+								<h3>IPO Date</h3>
+
+								<p>{{ stock.ipo_date }}</p>
+							</VCol>
+
+							<VCol  cols="12">
+								<h3 class="text-Primary">Refreshed</h3>
+
+								<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
+
+								<h3 v-else class="text-light">Not Refreshed</h3>
+							</VCol>
+						</VRow>
 					</VCol>
 
-					<VCol cols="6">
-						<h3 class="text-Primary">Industry</h3>
-
-						<h3 class="text-light">{{ stockProfile.industry }}</h3>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">CEO</h3>
-
-						<p>{{ stockProfile.ceo }}</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">Full Tile Employee</h3>
-
-						<p>{{ stockProfile.full_time_employees }}</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3>Address</h3>
-
-						<p>
-							{{ stockProfile.address }}
-							{{ stockProfile.city }},
-							{{ stockProfile.state }}
-							{{ stockProfile.zip }}
-							{{ stockProfile.country }}
-						</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3>IPO Date</h3>
-
-						<p>
-							{{ stockProfile.ipo_date }}
-						</p>
-					</VCol>
-
-					<VCol cols="6">
-						<h3 class="text-Primary">Website</h3>
-
-						<a :href="stockProfile.website" target="_blank" style="text-decoration: none;">
-							<span class="text-light">
-								{{ stockProfile.website }}
-							</span>
-						</a>
+					<VCol cols="10">
+						<StockChart :cik="stock.cik" />
 					</VCol>
 
 					<VCol cols="12">
 						<h3 class="text-Primary">Description</h3>
 
-						<p>{{ stockProfile.description }}</p>
+						<p>{{ stock.description }}</p>
 					</VCol>
 
-					<VCol  cols="6">
-						<h3 class="text-Primary">Refreshed</h3>
-
-						<h3 v-if="stockProfile.refreshed" class="text-success">Refreshed</h3>
-
-						<h3 v-else class="text-light">Not Refreshed</h3>
-					</VCol>
-
-					<VCol cols="6">
+					<VCol cols="12">
 						<h3 class="text-Primary">Price On Refresh</h3>
 
-						<h3 class="text-light">{{ Number(stockProfile.price_on_refresh) }}</h3>
+						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
 					</VCol>
 				</VRow>
 
 				<div v-else>
-					<h2 class="text-center text-danger">Something went wrong with viewing stock</h2>
+					<h2 class="text-center text-danger">{{ requestError }}</h2>
 				</div>
 			</VCardText>
 		</VCard>
@@ -104,8 +113,6 @@
 		<div v-else>
 			<h2 class="text-center text-warning">Loading..</h2>
 		</div>
-
-		<h2 class="text-center text-error">{{ requestError }}</h2>
 	</VContainer>
 </template>
 
@@ -113,27 +120,33 @@
 	import axios from "axios";
 	import { ref, onMounted, watch } from "vue";
 	import { useRoute } from "vue-router";
-	import useAppStore from "@/stores/App";
-	import TradingViewWidgetCharting from "../tradingview-widgets/TradingViewWidgetCharting.vue";
+
 	import StockChart from "./StockChart.vue";
+
+	import useAppStore from "../../stores/App";
+	import useStockStore from "../../stores/Stock";
+	import useStockCandle1mStore from "../../stores/StockCandle1m";
+
 
 	const route = useRoute();
 	const appStore = useAppStore();
+	const stockStore = useStockStore();
+	const stockCandle1mStore = useStockCandle1mStore();
 
 	const props = defineProps({
-		symbol: [
+		cik: [
 			String,
 			Number,
 		]
 	});
 
-	const symbol = ref(props.symbol);
-	const stockProfile = ref();
+	const cik = ref(props.cik);
+	const stock = ref();
 	const requestError = ref("");
 	const loading = ref(true);
 
 
-	const search = async () =>
+	const getStock = async () =>
 	{
 		loading.value = true;
 
@@ -146,12 +159,14 @@
 
 		try
 		{
-			const response = await authAxios.get(`/stock/read/${symbol.value}`);
+			const response = await authAxios.get(`/stock/read/${cik.value}`);
 
-			console.log(response);
+			stockStore.addStock(cik.value, response.data.stock);
 
-			stockProfile.value = response.data.stock;
-			stockProfile.value.refreshed = response.data.refreshed;
+			stock.value = stockStore.stock[cik.value];
+
+			stock.value.refreshed = response.data.refreshed;
+
 		}
 		catch (error)
 		{
@@ -164,25 +179,25 @@
 	onMounted(async () =>
 	{
 		requestError.value = null;
-		stockProfile.value = null;
+		stock.value = null;
 
-		await search();
+		await getStock();
 	});
 
 	// 🔁 Watch route change
 	watch(
 		() =>
 		{
-			return route.params.symbol;
+			return route.params.cik;
 		},
-		async (newSymbol) =>
+		async (newIsin) =>
 		{
-			symbol.value = newSymbol;
+			cik.value = newIsin;
 
 			requestError.value = null;
-			stockProfile.value = null;
+			stock.value = null;
 
-			await search();
+			await getStock();
 		}
 	);
 </script>

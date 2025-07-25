@@ -1,5 +1,5 @@
 <template>
-	<Stock :symbol="symbol"/>
+	<Stock :cik="cik"/>
 </template>
 
 <script lang="ts" setup>
@@ -8,5 +8,5 @@
 
 	const route = useRoute();
 
-	const symbol = route.params.symbol;
+	const cik = route.params.cik;
 </script>

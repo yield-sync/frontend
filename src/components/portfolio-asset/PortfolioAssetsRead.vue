@@ -21,6 +21,9 @@
 				<h6 id="symbol-name-sector-industry" class="text-light">
 					{{ stringShortener(`${a.sector} - ${a.industry}`, 100) }}
 				</h6>
+				<h6 v-if="a.sector_override" id="symbol-name-sector-industry" class="text-warning">
+					Sector Override: {{ stringShortener(a.sector_override, 100) }}
+				</h6>
 			</VCol>
 
 			<VCol id="asset-percent" cols="2">
