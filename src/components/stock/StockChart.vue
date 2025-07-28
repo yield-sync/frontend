@@ -1,7 +1,32 @@
 <template>
-	<div class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
+	<div class="text-right">
+		<VBtn
+			@click="changeCandleInterval('1m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '1m' ? 'flat' : ''"
+		>
+			1m
+		</VBtn>
+		<VBtn
+			@click="changeCandleInterval('3m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '3m' ? 'flat' : ''"
+		>
+			3m
+		</VBtn>
+	</div>
+
+	<div v-if="!loading" class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
 		<canvas ref="chartRef"></canvas>
 	</div>
+
+	<div v-else class="text-center">Loading..</div>
 
 	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
 </template>
@@ -31,8 +56,10 @@
 	const stockStore = useStockStore();
 	const stockCandle1mStore = useStockCandle1mStore();
 
+	const chartInstance = ref(null);
 	const loading = ref(true);
 
+	const selectedCandleInterval = ref('3m');
 	const chartRef = ref(null);
 	const candles = ref([]);
 	const requestError = ref("");
@@ -56,8 +83,19 @@
 		CandlestickElement
 	);
 
-	const getStockCandle1m = async () =>
+
+	const changeCandleInterval = async (interval) =>
 	{
+		selectedCandleInterval.value = interval;
+
+		await getStockCandle();
+		setChart();
+	};
+
+	const getStockCandle = async () =>
+	{
+		loading.value = true;
+
 		function convertCandles(data)
 		{
 			return data.map(({ open, close, high, low, start }) => ({
@@ -78,9 +116,26 @@
 
 		try
 		{
-			const symbol = stockStore.stock[props.cik].symbol;
+			symbol.value = stockStore.stock[props.cik].symbol;
 
-			const response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
+			let response;
+
+			console.log(selectedCandleInterval.value);
+
+			switch (selectedCandleInterval.value)
+			{
+				case '1m':
+					response = await authAxios.get(`/stock-candle-1m/read/${symbol.value}`);
+					break;
+				case '3m':
+					response = await authAxios.get(`/stock-candle-3m/read/${symbol.value}`);
+					break;
+				default:
+					return;
+					break;
+			}
+
+			console.log(response.data.candles);
 
 			const foramttedcandles = convertCandles(response.data.candles);
 
@@ -92,32 +147,31 @@
 		{
 			requestError.value = error.response?.data.message || error.message;
 		}
-	};
 
-	onMounted(async () =>
-	{
-		loading.value = true;
-
-		if (!stockStore.stock[props.cik])
-		{
-			requestError.value = "Stock not found.";
-			loading.value = false;
-			return;
-		}
-
-		symbol.value = stockStore.stock[props.cik].symbol;
-
-		await getStockCandle1m();
 
 		loading.value = false;
+	};
 
-		new Chart(chartRef.value.getContext("2d"), {
+	const setChart = () => {
+		if (!chartRef.value) return;
+
+		// Destroy existing chart before re-creating it
+		if (chartInstance.value)
+		{
+			chartInstance.value.destroy();
+		}
+
+		const ctx = chartRef.value.getContext("2d");
+
+		if (!ctx) return;
+
+		chartInstance.value = new Chart(ctx, {
 			type: "candlestick",
 			data: {
 				datasets: [
 					{
 						label: symbol.value,
-						barThickness: 12,
+						barThickness: 3,
 						data: candles.value,
 						borderColors: {
 							up: "green",
@@ -186,5 +240,25 @@
 				},
 			}
 		});
+	}
+
+	onMounted(async () =>
+	{
+		loading.value = true;
+
+		if (!stockStore.stock[props.cik])
+		{
+			requestError.value = "Stock not found.";
+			loading.value = false;
+			return;
+		}
+
+		symbol.value = stockStore.stock[props.cik].symbol;
+
+		await getStockCandle();
+
+		setChart();
+
+		loading.value = false;
 	});
 </script>
