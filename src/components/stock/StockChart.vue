@@ -48,7 +48,7 @@
 			rounded=lg
 			:variant="selectedCandleInterval == '60m' ? 'flat' : ''"
 		>
-			60m
+			1h
 		</VBtn>
 		<VBtn
 			@click="changeCandleInterval('1440m')"
@@ -58,7 +58,7 @@
 			rounded=lg
 			:variant="selectedCandleInterval == '1440m' ? 'flat' : ''"
 		>
-			1440m
+			1d
 		</VBtn>
 	</div>
 
@@ -100,6 +100,7 @@
 	const loading = ref(true);
 
 	const selectedCandleInterval = ref('5m');
+	const barThickness = ref(3);
 	const chartRef = ref(null);
 	const candles = ref([]);
 	const requestError = ref("");
@@ -163,21 +164,27 @@
 			switch (selectedCandleInterval.value)
 			{
 				case '1m':
+					barThickness.value = 1
 					response = await authAxios.get(`/stock-candle-1m/read/${symbol.value}`);
 					break;
 				case '3m':
+					barThickness.value = 3
 					response = await authAxios.get(`/stock-candle-3m/read/${symbol.value}`);
 					break;
 				case '5m':
+					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-5m/read/${symbol.value}`);
 					break;
 				case '15m':
+					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-15m/read/${symbol.value}`);
 					break;
 				case '60m':
+					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-60m/read/${symbol.value}`);
 					break;
 				case '1440m':
+					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
 					break;
 				default:
@@ -220,7 +227,7 @@
 				datasets: [
 					{
 						label: symbol.value,
-						barThickness: 2,
+						barThickness: barThickness.value,
 						data: candles.value,
 						borderColors: {
 							up: "green",
