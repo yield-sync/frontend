@@ -21,7 +21,7 @@
 						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.cik }}</h3>
 					</VCol>
 
-					<VCol cols="2">
+					<VCol cols="12" lg="2">
 						<VRow>
 							<VCol cols="12">
 								<div class="rounded-lg bg-green">
@@ -37,7 +37,7 @@
 								</div>
 							</VCol>
 
-							<VCol cols="12">
+							<VCol cols="6" sm="4" md="3" lg="12">
 								<h3 class="text-Primary">Website</h3>
 
 								<a :href="stock.website" target="_blank" style="text-decoration: none;">
@@ -47,7 +47,7 @@
 								</a>
 							</VCol>
 
-							<VCol cols="12">
+							<VCol cols="6" sm="4" md="3" lg="12">
 								<h3>Address</h3>
 
 								<p>
@@ -59,25 +59,25 @@
 								</p>
 							</VCol>
 
-							<VCol cols="12">
+							<VCol cols="6" sm="4" md="3" lg="12">
 								<h3 class="text-Primary">Full Tile Employee</h3>
 
 								<p>{{ stock.full_time_employees }}</p>
 							</VCol>
 
-							<VCol cols="12">
+							<VCol cols="6" sm="4" md="3" lg="12">
 								<h3 class="text-Primary">CEO</h3>
 
 								<p>{{ stock.ceo }}</p>
 							</VCol>
 
-							<VCol cols="12">
+							<VCol cols="6" sm="4" md="3" lg="12">
 								<h3>IPO Date</h3>
 
 								<p>{{ stock.ipo_date }}</p>
 							</VCol>
 
-							<VCol  cols="12">
+							<VCol cols="4" sm="4" md="3" lg="12">
 								<h3 class="text-Primary">Refreshed</h3>
 
 								<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
@@ -87,7 +87,7 @@
 						</VRow>
 					</VCol>
 
-					<VCol cols="10">
+					<VCol cols="12" lg="10">
 						<StockChart :cik="stock.cik" />
 					</VCol>
 

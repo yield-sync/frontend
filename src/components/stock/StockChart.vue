@@ -20,6 +20,46 @@
 		>
 			3m
 		</VBtn>
+		<VBtn
+			@click="changeCandleInterval('5m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '5m' ? 'flat' : ''"
+		>
+			5m
+		</VBtn>
+		<VBtn
+			@click="changeCandleInterval('15m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '15m' ? 'flat' : ''"
+		>
+			15m
+		</VBtn>
+		<VBtn
+			@click="changeCandleInterval('60m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '60m' ? 'flat' : ''"
+		>
+			60m
+		</VBtn>
+		<VBtn
+			@click="changeCandleInterval('1440m')"
+			color="primary"
+			density="compact"
+			class="mr-1 mb-2"
+			rounded=lg
+			:variant="selectedCandleInterval == '1440m' ? 'flat' : ''"
+		>
+			1440m
+		</VBtn>
 	</div>
 
 	<div v-if="!loading" class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
@@ -129,6 +169,18 @@
 					break;
 				case '3m':
 					response = await authAxios.get(`/stock-candle-3m/read/${symbol.value}`);
+					break;
+				case '5m':
+					response = await authAxios.get(`/stock-candle-5m/read/${symbol.value}`);
+					break;
+				case '15m':
+					response = await authAxios.get(`/stock-candle-15m/read/${symbol.value}`);
+					break;
+				case '60m':
+					response = await authAxios.get(`/stock-candle-60m/read/${symbol.value}`);
+					break;
+				case '1440m':
+					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
 					break;
 				default:
 					return;
