@@ -229,13 +229,13 @@
 						barThickness: barThickness.value,
 						data: candles.value,
 						borderColors: {
-							up: "green",
-							down: "red",
+							up: "#30cc5a",
+							down: "#f63538",
 							unchanged: "white"
 						},
 						backgroundColors: {
-							up: "green",
-							down: "red",
+							up: "#30cc5a",
+							down: "#f63538",
 							unchanged: "white"
 						}
 					},
