@@ -99,7 +99,7 @@
 	const chartInstance = ref(null);
 	const loading = ref(true);
 
-	const selectedCandleInterval = ref('3m');
+	const selectedCandleInterval = ref('5m');
 	const chartRef = ref(null);
 	const candles = ref([]);
 	const requestError = ref("");
@@ -160,8 +160,6 @@
 
 			let response;
 
-			console.log(selectedCandleInterval.value);
-
 			switch (selectedCandleInterval.value)
 			{
 				case '1m':
@@ -186,8 +184,6 @@
 					return;
 					break;
 			}
-
-			console.log(response.data.candles);
 
 			const foramttedcandles = convertCandles(response.data.candles);
 
