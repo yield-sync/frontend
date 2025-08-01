@@ -171,7 +171,7 @@
 				datasets: [
 					{
 						label: symbol.value,
-						barThickness: 3,
+						barThickness: 2,
 						data: candles.value,
 						borderColors: {
 							up: "green",
