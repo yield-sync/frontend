@@ -188,7 +188,6 @@
 					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
 					break;
 				default:
-					return;
 					break;
 			}
 
