@@ -152,7 +152,8 @@
 		loading.value = false;
 	};
 
-	const setChart = () => {
+	const setChart = () =>
+	{
 		if (!chartRef.value) return;
 
 		// Destroy existing chart before re-creating it
