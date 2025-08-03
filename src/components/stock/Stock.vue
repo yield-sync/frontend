@@ -125,7 +125,7 @@
 
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
-	import useStockCandle1mStore from "../../stores/StockCandle1m";
+	import useStockCandle1mStore from "../../stores/StockCandle";
 
 
 	const route = useRoute();

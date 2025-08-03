@@ -15,6 +15,7 @@
 								variant="outlined"
 								color="primary"
 								hint="user@example.com"
+								rounded="xl"
 								:disabled="loading"
 							/>
 						</VCol>
@@ -27,6 +28,7 @@
 								variant="outlined"
 								color="primary"
 								hint="*****"
+								rounded="xl"
 								:disabled="loading"
 							/>
 						</VCol>

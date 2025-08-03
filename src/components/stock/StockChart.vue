@@ -89,12 +89,12 @@
 
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
-	import useStockCandle1mStore from "../../stores/StockCandle1m";
+	import useStockCandleStore from "../../stores/StockCandle";
 
 
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
-	const stockCandle1mStore = useStockCandle1mStore();
+	const stockCandleStore = useStockCandleStore();
 
 	const chartInstance = ref(null);
 	const loading = ref(true);
@@ -195,7 +195,7 @@
 
 			candles.value = foramttedcandles;
 
-			stockCandle1mStore.addStockCandle1m(props.cik, foramttedcandles);
+			stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, foramttedcandles);
 		}
 		catch (error)
 		{

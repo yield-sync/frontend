@@ -1,65 +1,32 @@
 <template>
-	<VContainer>
-		<VRow>
-			<VCol
-				order="1"
-				order-sm="1"
-				order-lg="1"
-				cols="6"
-				sm="6"
-				lg="4"
-			>
-				<RouterLink to="/" class="text-decoration-none">
-					<h2 class="text-bold">
-						<span>
-							<img src="../../public/favicon.png" style="height: 16px; margin-right: 8px;"/>
-						</span>Yield Sync
-					</h2>
+	<VContainer class="py-4">
+		<VRow align="center" justify="space-between" no-gutters>
+			<!-- Logo -->
+			<VCol cols="12" md="3" class="d-flex align-center">
+				<RouterLink to="/" class="text-decoration-none d-flex align-center">
+					<img src="/favicon.png" style="height: 20px; margin-right: 8px;" />
+
+					<h2 class="text-primary mb-0">Yield Sync</h2>
 				</RouterLink>
 			</VCol>
 
-			<VCol
-				order="3"
-				order-sm="3"
-				order-lg="2"
-				cols="12"
-				sm="12"
-				lg="4"
-			>
-				<SearchBars class="mx-auto" style="position: relative;"/>
+			<!-- Search Bar -->
+			<VCol cols="12" md="6" class="d-flex justify-center">
+				<div style="width: 100%; max-width: 500px;">
+					<SearchBars />
+				</div>
 			</VCol>
 
-			<VCol
-				order="2"
-				order-sm="2"
-				order-lg="3"
-				cols="6"
-				sm="6"
-				lg="4"
-				class="text-center text-md-right"
-			>
+			<!-- Auth Buttons -->
+			<VCol cols="12" md="3" class="d-flex justify-end">
 				<RouterLink v-if="!app.loggedIn" to="/login">
-					<VBtn
-						color="secondary"
-						rounded elevation="0"
-						class="w-100"
-						density="compact"
-					>
+					<VBtn color="primary" rounded elevation="0" class="text-none mx-2">
 						Log In
 					</VBtn>
 				</RouterLink>
 
-				<VBtn
-					v-else
-					@click="logOut"
-					rounded
-					variant="flat"
-					color="dark-light"
-					elevation="0"
-					class="w-100 w-lg-auto"
-					density="compact"
-				>
-					Log out
+				<VBtn v-else @click="logOut" color="error" variant="flat" rounded class="text-none mx-2" elevation="0">
+					Log Out
 				</VBtn>
 			</VCol>
 		</VRow>
@@ -77,12 +44,12 @@
 
 	const router = useRouter();
 
-	const logOut = async () =>
+	const logOut = () =>
 	{
 		localStorage.removeItem("authToken");
 
-		router.push("/login");
-
 		app.setLoggedIn(false);
+
+		router.push("/login");
 	};
 </script>
