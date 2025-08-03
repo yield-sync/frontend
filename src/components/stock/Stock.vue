@@ -179,7 +179,10 @@
 
 		if (candlesArray in stockCandleStore)
 		{
-			if (stock.value.cik in stockCandleStore[candlesArray])
+			if (
+				stock.value.cik in stockCandleStore[candlesArray] &&
+				stockCandleStore[candlesArray][stock.value.cik].length > 0
+			)
 			{
 				const candlesCount = stockCandleStore[candlesArray][stock.value.cik].length - 0;
 
