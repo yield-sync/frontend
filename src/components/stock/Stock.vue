@@ -183,8 +183,8 @@
 			{
 				const candlesCount = stockCandleStore[candlesArray][stock.value.cik].length - 0;
 
-				const oldest = stockCandleStore[candlesArray][stock.value.cik][candlesCount - 1].c;
-				const latest = stockCandleStore[candlesArray][stock.value.cik][0].o
+				const oldest = stockCandleStore[candlesArray][stock.value.cik][candlesCount - 1].o;
+				const latest = stockCandleStore[candlesArray][stock.value.cik][0].c
 
 				return Number((latest / oldest - 1) * 100);
 			}
