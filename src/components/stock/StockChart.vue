@@ -1,64 +1,15 @@
 <template>
 	<div class="text-right">
 		<VBtn
-			@click="changeCandleInterval('1m')"
+			v-for="cI in ['1m', '3m', '5m', '15m', '1h', '1d']"
+			@click="changeCandleInterval(cI)"
 			color="primary"
 			density="compact"
-			class="mr-1 mb-2"
+			class="mr-1 mb-2 px-0 py-0"
 			rounded=lg
-			:variant="selectedCandleInterval == '1m' ? 'flat' : ''"
+			:variant="selectedCandleInterval == cI ? 'flat' : ''"
 		>
-			1m
-		</VBtn>
-		<VBtn
-			@click="changeCandleInterval('3m')"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2"
-			rounded=lg
-			:variant="selectedCandleInterval == '3m' ? 'flat' : ''"
-		>
-			3m
-		</VBtn>
-		<VBtn
-			@click="changeCandleInterval('5m')"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2"
-			rounded=lg
-			:variant="selectedCandleInterval == '5m' ? 'flat' : ''"
-		>
-			5m
-		</VBtn>
-		<VBtn
-			@click="changeCandleInterval('15m')"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2"
-			rounded=lg
-			:variant="selectedCandleInterval == '15m' ? 'flat' : ''"
-		>
-			15m
-		</VBtn>
-		<VBtn
-			@click="changeCandleInterval('60m')"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2"
-			rounded=lg
-			:variant="selectedCandleInterval == '60m' ? 'flat' : ''"
-		>
-			1h
-		</VBtn>
-		<VBtn
-			@click="changeCandleInterval('1440m')"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2"
-			rounded=lg
-			:variant="selectedCandleInterval == '1440m' ? 'flat' : ''"
-		>
-			1d
+			{{ cI }}
 		</VBtn>
 	</div>
 
@@ -91,6 +42,8 @@
 	import useStockStore from "../../stores/Stock";
 	import useStockCandleStore from "../../stores/StockCandle";
 
+
+	const emit = defineEmits(["update:interval"]);
 
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
@@ -129,7 +82,10 @@
 	{
 		selectedCandleInterval.value = interval;
 
+		emit("update:interval", interval);
+
 		await getStockCandle();
+
 		setChart();
 	};
 
@@ -179,11 +135,11 @@
 					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-15m/read/${symbol.value}`);
 					break;
-				case '60m':
+				case '1h':
 					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-60m/read/${symbol.value}`);
 					break;
-				case '1440m':
+				case '1d':
 					barThickness.value = 5
 					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
 					break;
@@ -310,9 +266,7 @@
 
 		symbol.value = stockStore.stock[props.cik].symbol;
 
-		await getStockCandle();
-
-		setChart();
+		await changeCandleInterval(selectedCandleInterval.value)
 
 		loading.value = false;
 	});

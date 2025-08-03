@@ -24,15 +24,16 @@
 					<VCol cols="12" lg="2">
 						<VRow>
 							<VCol cols="12">
-								<div class="rounded-lg bg-green">
+								<div class="rounded-lg" :class="computeChange() >= 0 ? 'bg-bull' : 'bg-bear'">
 									<h1 class="text-center text-light mx-0 my-0 px-0 py-0">
 										{{
 											Number(
-												stockCandle1mStore.stockCandle1m?.[stock.cik]?.[
+												stockCandleStore.stockCandle1m?.[stock.cik]?.[
 													0
 												]?.c ?? stock.price_on_refresh
 											).toFixed(2)
 										}}
+										<span class="text-body-2">{{ Number(computeChange()).toFixed(2) }}%</span>
 									</h1>
 								</div>
 							</VCol>
@@ -88,7 +89,7 @@
 					</VCol>
 
 					<VCol cols="12" lg="10">
-						<StockChart :cik="stock.cik" />
+						<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event" />
 					</VCol>
 
 					<VCol cols="12">
@@ -125,13 +126,13 @@
 
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
-	import useStockCandle1mStore from "../../stores/StockCandle";
+	import useStockCandleStore from "../../stores/StockCandle";
 
 
 	const route = useRoute();
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
-	const stockCandle1mStore = useStockCandle1mStore();
+	const stockCandleStore = useStockCandleStore();
 
 	const props = defineProps({
 		cik: [
@@ -145,6 +146,52 @@
 	const requestError = ref("");
 	const loading = ref(true);
 
+	const selectedInterval = ref("");
+
+
+	const computeChange = () =>
+	{
+		let candlesArray;
+
+		switch (selectedInterval.value)
+		{
+			case '1m':
+				candlesArray = "stockCandle1m"
+				break;
+			case '3m':
+				candlesArray = "stockCandle3m"
+				break;
+			case '5m':
+				candlesArray = "stockCandle5m"
+				break;
+			case '15m':
+				candlesArray = "stockCandle15m"
+				break;
+			case '1h':
+				candlesArray = "stockCandle1h"
+				break;
+			case '1d':
+				candlesArray = "stockCandle1d"
+				break;
+			default:
+				return "N/A";
+		}
+
+		if (candlesArray in stockCandleStore)
+		{
+			if (stock.value.cik in stockCandleStore[candlesArray])
+			{
+				const candlesCount = stockCandleStore[candlesArray][stock.value.cik].length - 0;
+
+				const oldest = stockCandleStore[candlesArray][stock.value.cik][candlesCount - 1].c;
+				const latest = stockCandleStore[candlesArray][stock.value.cik][0].o
+
+				return Number((latest / oldest - 1) * 100);
+			}
+		}
+
+		return Number(0);
+	}
 
 	const getStock = async () =>
 	{

@@ -14,10 +14,10 @@ type State = {
 	stockCandle15m: {
 		[key: string]: object
 	},
-	stockCandle60m: {
+	stockCandle1h: {
 		[key: string]: object
 	},
-	stockCandle1440m: {
+	stockCandle1d: {
 		[key: string]: object
 	}
 }
@@ -41,10 +41,10 @@ export default defineStore<"StockCandle", State, {}, {}>(
 				stockCandle15m: {
 
 				},
-				stockCandle60m: {
+				stockCandle1h: {
 
 				},
-				stockCandle1440m: {
+				stockCandle1d: {
 
 				},
 			};
@@ -52,7 +52,7 @@ export default defineStore<"StockCandle", State, {}, {}>(
 
 		actions: {
 			addStockCandle(
-				selectedCandleInterval: "1m" | "3m" | "5m" | "15m" | "60m" | "1440m",
+				selectedCandleInterval: "1m" | "3m" | "5m" | "15m" | "1h" | "1d",
 				cik: string,
 				stockCandle1m: object
 			)
@@ -71,11 +71,11 @@ export default defineStore<"StockCandle", State, {}, {}>(
 					case '15m':
 						this.stockCandle15m[cik] = stockCandle1m;
 						break;
-					case '60m':
-						this.stockCandle60m[cik] = stockCandle1m;
+					case '1h':
+						this.stockCandle1h[cik] = stockCandle1m;
 						break;
-					case '1440m':
-						this.stockCandle1440m[cik] = stockCandle1m;
+					case '1d':
+						this.stockCandle1d[cik] = stockCandle1m;
 						break;
 					default:
 						break;
