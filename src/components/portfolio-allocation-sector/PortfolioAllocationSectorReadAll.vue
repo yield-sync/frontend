@@ -65,19 +65,19 @@
 		<VCol cols="12" lg="6">
 			<VRow class="mx-auto">
 				<VCol cols="4">
-					<h3 class="text-uppercase">Sector</h3>
+					<h3>Sector</h3>
 				</VCol>
 
 				<VCol cols="2">
-					<h3 class="text-uppercase">Target Pct.</h3>
+					<h3>Target Pct.</h3>
 				</VCol>
 
 				<VCol cols="2">
-					<h3 class="text-uppercase">Actual Pct.</h3>
+					<h3>Actual Pct.</h3>
 				</VCol>
 
 				<VCol cols="2">
-					<h3 class="text-uppercase">Difference</h3>
+					<h3>Difference</h3>
 				</VCol>
 			</VRow>
 
