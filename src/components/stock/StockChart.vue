@@ -202,6 +202,9 @@
 				plugins: {
 					legend: {
 						display: false,
+						labels: {
+							color: "white",       // This makes the legend text white
+						},
 					},
 					tooltip: {
 						mode: "nearest",
@@ -237,7 +240,8 @@
 						ticks: {
 							source: "auto",
 							maxRotation: 0,
-							autoSkip: true
+							autoSkip: true,
+							color: "white",
 						}
 					},
 					y: {
@@ -245,7 +249,8 @@
 							callback: (value) =>
 							{
 								return `$${value}`;
-							}
+							},
+							color: "white",
 						}
 					}
 				},

@@ -9,20 +9,23 @@ import { createVuetify } from "vuetify";
 
 // This changes the colors of the components
 export const colors = {
-	primary: "rgb(154, 125, 179)",
-	secondary: "rgb(69, 54, 82)",
+	primary: "rgb(255, 255, 255)",
+	secondary: "rgba(62, 51, 82, 1)",
 
-	background: "rgb(255, 255, 255)",
+	background: "rgb(245, 245, 250)",
 	surface: "rgb(255, 255, 255)",
 
-	error: "rgb(255, 82, 82)",
+	danger: "rgb(255, 82, 82)",
+
+	error: "rgb(200, 40, 40)",
 	info: "rgb(33, 150, 243)",
 	success: "rgb(11, 175, 16)",
-	warning: "rgb(251, 140, 0)0",
-	light: "rgba(255, 255, 255, 1)",
-	dark: "rgb(38, 43, 46)",
-	"dark-light": "rgb(45, 51, 54)",
-	danger: "rgb(255, 82, 82)",
+	warning: "rgb(251, 140, 0)",
+
+	light: "rgb(255, 255, 255)",
+	dark: "rgb(6, 4, 39)",
+	"dark-light": "rgb(18, 16, 49)",
+
 	bull: "#30cc5a",
 	bear: "#f63538",
 };
