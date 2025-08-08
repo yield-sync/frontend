@@ -2,6 +2,9 @@
 	<VSheet v-if="appStore.loggedIn" class="text-center" color="dark">
 		<VForm @submit.prevent="createPortfolio" validate-on="submit lazy" ref="formRef">
 			<VRow>
+				<VCol cols="12">
+					<h3 class="text-light">Create Portfolio</h3>
+				</VCol>
 				<VCol cols="8">
 					<VTextField
 						v-model="portfolioName"
@@ -24,7 +27,7 @@
 						class="w-100"
 						style="height: 56px;"
 					>
-						Create Portfolio
+						Create
 					</VBtn>
 				</VCol>
 			</VRow>
