@@ -10,7 +10,11 @@
 			<VCardText>
 				<VRow v-if="stock">
 					<VCol cols="12" class="pb-0">
-						<h1>{{ stock.name }} ({{ stock.symbol }})</h1>
+						<h1>
+							<a :href="stock.website" target="_blank" class="text-light" style="text-decoration: none;">
+								{{ stock.name }} ({{ stock.symbol }})
+							</a>
+						</h1>
 					</VCol>
 
 					<VCol cols="8">
@@ -39,51 +43,17 @@
 							</VCol>
 
 							<VCol cols="6" sm="4" md="3" lg="12">
-								<h3 class="text-Primary">Website</h3>
+								<h3 class="text-Primary">Forward PE</h3>
 
-								<a :href="stock.website" target="_blank" style="text-decoration: none;">
-									<span class="text-light">
-										{{ stock.website }}
-									</span>
-								</a>
-							</VCol>
-
-							<VCol cols="6" sm="4" md="3" lg="12">
-								<h3>Address</h3>
-
-								<p>
-									{{ stock.address }}
-									{{ stock.city }},
-									{{ stock.state }}
-									{{ stock.zip }}
-									{{ stock.country }}
-								</p>
-							</VCol>
-
-							<VCol cols="6" sm="4" md="3" lg="12">
-								<h3 class="text-Primary">Full Tile Employee</h3>
-
-								<p>{{ stock.full_time_employees }}</p>
-							</VCol>
-
-							<VCol cols="6" sm="4" md="3" lg="12">
-								<h3 class="text-Primary">CEO</h3>
-
-								<p>{{ stock.ceo }}</p>
-							</VCol>
-
-							<VCol cols="6" sm="4" md="3" lg="12">
-								<h3>IPO Date</h3>
-
-								<p>{{ stock.ipo_date }}</p>
-							</VCol>
-
-							<VCol cols="4" sm="4" md="3" lg="12">
-								<h3 class="text-Primary">Refreshed</h3>
-
-								<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
-
-								<h3 v-else class="text-light">Not Refreshed</h3>
+								{{
+									Number(
+										Number(
+											stockCandleStore.stockCandle1m?.[stock.cik]?.[
+												0
+											]?.c ?? stock.price_on_refresh
+										).toFixed(2) / (stockEarnings[0].eps_actual * 4)
+									).toFixed(0)
+								}}
 							</VCol>
 						</VRow>
 					</VCol>
@@ -93,12 +63,69 @@
 					</VCol>
 
 					<VCol cols="12">
-						<h3 class="text-Primary">Description</h3>
+						<h3 class="text-Primary">Earnings</h3>
 
-						<p>{{ stock.description }}</p>
+						<VRow>
+							<VCol v-for="s in stockEarnings" cols="12" sm="6" md="6" lg="4" xl="3" class="mt-3">
+								<VCard color="secondary" rounded="xl">
+									<VCardTitle>
+										{{ new Date(s.report_date).toLocaleDateString() }}
+									</VCardTitle>
+
+									<VCardText>
+										<p>Expected EPS: {{ Number(s.eps_estimated).toLocaleString("en-US") }}</p>
+										<p>Actual EPS: {{ Number(s.eps_actual).toLocaleString("en-US") }}</p>
+										<p>Expected Revenue: {{ Number(s.revenue_estimated).toLocaleString("en-US") }}</p>
+										<p>Actual Revenue: {{ Number(s.revenue_actual).toLocaleString("en-US") }}</p>
+									</VCardText>
+								</VCard>
+							</VCol>
+						</VRow>
 					</VCol>
 
 					<VCol cols="12">
+						<VRow>
+							<VCol cols="12" md="4" lg="3">
+								<h3 class="text-Primary">Address</h3>
+
+								<p class="mb-3">
+									{{ stock.address }}
+									{{ stock.city }},
+									{{ stock.state }}
+									{{ stock.zip }}
+									{{ stock.country }}
+								</p>
+
+								<h3 class="text-Primary">Full Time Employee</h3>
+
+								<p class="mb-3">{{ stock.full_time_employees }}</p>
+
+								<h3 class="text-Primary">CEO</h3>
+
+								<p class="mb-3">{{ stock.ceo }}</p>
+
+								<h3>IPO Date</h3>
+
+								<p class="mb-3">{{ stock.ipo_date }}</p>
+							</VCol>
+
+							<VCol cols="12" md="8" lg="9">
+								<h3 class="text-Primary">Description</h3>
+
+								<p>{{ stock.description }}</p>
+							</VCol>
+						</VRow>
+					</VCol>
+
+					<VCol cols="4" sm="4" md="3">
+						<h3 class="text-Primary">Refreshed</h3>
+
+						<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
+
+						<h3 v-else class="text-light">Not Refreshed</h3>
+					</VCol>
+
+					<VCol cols="4" sm="4" md="3">
 						<h3 class="text-Primary">Price On Refresh</h3>
 
 						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
@@ -143,6 +170,7 @@
 
 	const cik = ref(props.cik);
 	const stock = ref();
+	const stockEarnings = ref();
 	const requestError = ref("");
 	const loading = ref(true);
 
@@ -210,6 +238,8 @@
 		try
 		{
 			const response = await authAxios.get(`/stock/read/${cik.value}`);
+
+			stockEarnings.value = response.data.stockEarnings;
 
 			stockStore.addStock(cik.value, response.data.stock);
 
