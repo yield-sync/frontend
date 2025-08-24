@@ -108,7 +108,7 @@
 						<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event" />
 					</VCol>
 
-					<VCol cols="12">
+					<VCol v-if="stockEarnings > 0" cols="12">
 						<h3 class="text-primary">Earnings</h3>
 
 						<VRow>
@@ -127,6 +127,10 @@
 								</VCard>
 							</VCol>
 						</VRow>
+					</VCol>
+
+					<VCol v-else cols="12">
+						<h3 class="text-primary">No stock earnings available yet..</h3>
 					</VCol>
 
 					<VCol cols="12">
