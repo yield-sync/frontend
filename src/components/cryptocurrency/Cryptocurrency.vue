@@ -8,7 +8,7 @@
 			</VCol>
 
 			<VCol cols="6">
-				<h3 class="text-Primary">ID</h3>
+				<h3 class="text-primary">ID</h3>
 
 				<h3 class="text-light">{{ cryptocurrencyProfileResult.id }}</h3>
 			</VCol>

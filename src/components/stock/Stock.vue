@@ -43,17 +43,63 @@
 							</VCol>
 
 							<VCol v-if="stockEarnings.length > 0" cols="6" sm="4" md="3" lg="12">
-								<h3 class="text-Primary">Forward PE</h3>
+								<h3 class="text-primary">Forward PE</h3>
 
-								{{
-									Number(
+								<h3>
+									{{
 										Number(
-											stockCandleStore.stockCandle1m?.[stock.cik]?.[
-												0
-											]?.c ?? stock.price_on_refresh
-										).toFixed(2) / (stockEarnings[0].eps_actual * 4)
-									).toFixed(0)
-								}}
+											Number(
+												stockCandleStore.stockCandle1m?.[stock.cik]?.[
+													0
+												]?.c ?? stock.price_on_refresh
+											).toFixed(2) / (stockEarnings[0].eps_actual * 4)
+										).toFixed(0)
+									}}
+								</h3>
+							</VCol>
+
+							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+								<h3 class="text-primary">Shares Outstanding</h3>
+
+								<h3>{{ Number(stock.share_class_shares_outstanding).toLocaleString("en-US") }}</h3>
+							</VCol>
+
+							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+								<h3 class="text-primary">Weighted Shares Outstanding</h3>
+
+								<h3>{{ Number(stock.weighted_shares_outstanding).toLocaleString("en-US") }}</h3>
+							</VCol>
+
+							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+								<h3 class="text-primary">Market Cap.</h3>
+
+								<h3>
+									{{
+										Number(
+											Number(
+												stockCandleStore.stockCandle1m?.[stock.cik]?.[
+													0
+												]?.c ?? stock.price_on_refresh
+											).toFixed(2) * Number(stock.share_class_shares_outstanding)
+										).toLocaleString("en-US")
+									}}
+								</h3>
+							</VCol>
+
+							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+								<h3 class="text-primary">Weighted Market Cap.</h3>
+
+								<h3>
+									{{
+										Number(
+											Number(
+												stockCandleStore.stockCandle1m?.[stock.cik]?.[
+													0
+												]?.c ?? stock.price_on_refresh
+											).toFixed(2) * Number(stock.weighted_shares_outstanding)
+										).toLocaleString("en-US")
+									}}
+								</h3>
 							</VCol>
 						</VRow>
 					</VCol>
@@ -63,7 +109,7 @@
 					</VCol>
 
 					<VCol cols="12">
-						<h3 class="text-Primary">Earnings</h3>
+						<h3 class="text-primary">Earnings</h3>
 
 						<VRow>
 							<VCol v-for="s in stockEarnings" cols="12" sm="6" md="6" lg="4" xl="3" class="mt-3">
@@ -86,7 +132,7 @@
 					<VCol cols="12">
 						<VRow>
 							<VCol cols="12" md="4" lg="3">
-								<h3 class="text-Primary">Address</h3>
+								<h3 class="text-primary">Address</h3>
 
 								<p class="mb-3">
 									{{ stock.address }}
@@ -96,11 +142,11 @@
 									{{ stock.country }}
 								</p>
 
-								<h3 class="text-Primary">Full Time Employee</h3>
+								<h3 class="text-primary">Full Time Employee</h3>
 
 								<p class="mb-3">{{ stock.full_time_employees }}</p>
 
-								<h3 class="text-Primary">CEO</h3>
+								<h3 class="text-primary">CEO</h3>
 
 								<p class="mb-3">{{ stock.ceo }}</p>
 
@@ -110,7 +156,7 @@
 							</VCol>
 
 							<VCol cols="12" md="8" lg="9">
-								<h3 class="text-Primary">Description</h3>
+								<h3 class="text-primary">Description</h3>
 
 								<p>{{ stock.description }}</p>
 							</VCol>
@@ -118,7 +164,7 @@
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-Primary">Refreshed</h3>
+						<h3 class="text-primary">Refreshed</h3>
 
 						<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
 
@@ -126,7 +172,7 @@
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-Primary">Price On Refresh</h3>
+						<h3 class="text-primary">Price On Refresh</h3>
 
 						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
 					</VCol>
