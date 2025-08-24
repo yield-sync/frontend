@@ -42,7 +42,7 @@
 								</div>
 							</VCol>
 
-							<VCol cols="6" sm="4" md="3" lg="12">
+							<VCol v-if="stockEarnings > 0" cols="6" sm="4" md="3" lg="12">
 								<h3 class="text-Primary">Forward PE</h3>
 
 								{{
