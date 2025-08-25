@@ -42,20 +42,10 @@
 								</div>
 							</VCol>
 
-							<VCol v-if="stockEarnings.length > 0" cols="6" sm="4" md="3" lg="12">
-								<h3 class="text-primary">Forward PE</h3>
+							<VCol cols="12" sm="4" md="3" lg="12">
+								<h3 class="text-primary">Trailing P/E (TTM)</h3>
 
-								<h3>
-									{{
-										Number(
-											Number(
-												stockCandleStore.stockCandle1m?.[stock.cik]?.[
-													0
-												]?.c ?? stock.price_on_refresh
-											).toFixed(2) / (stockEarnings[0].eps_actual * 4)
-										).toFixed(0)
-									}}
-								</h3>
+								<h3>{{ Number(computeTPE()).toFixed(2) }}</h3>
 							</VCol>
 
 							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
@@ -272,6 +262,46 @@
 		}
 
 		return Number(0);
+	}
+
+	const computeTPE = () =>
+	{
+		/**
+		* @developer Notes
+		* TTM = Trailing Twelve Months
+		* P/E = Price to Earnings Ratio
+		* TPE = Trailing P/E Ratio
+		*
+		* If there are less than 4 earnings reports, we will use the latest report's EPS and multiply it by 4 to
+		* estimate the TTM EPS.
+		*/
+		let totalEarningsPerShare = 0;
+
+		if (stockEarnings.value.length > 0)
+		{
+			for (let i = 0; i < 4; i++)
+			{
+				if (stockEarnings.value[i])
+				{
+					totalEarningsPerShare += Number(stockEarnings.value[i].eps_actual);
+				}
+				else
+				{
+					totalEarningsPerShare += Number(stockEarnings.value[0].eps_actual);
+				}
+			}
+		}
+
+		if (totalEarningsPerShare > 0)
+		{
+			return Number(
+				Number(
+					stockCandleStore.stockCandle1m?.[stock.cik]?.[0]?.c ?? stock.value.price_on_refresh
+				).toFixed(2) / (stockEarnings.value[0].eps_actual * 4)
+			).toFixed(2);
+		}
+
+		return 0;
 	}
 
 	const getStock = async () =>
