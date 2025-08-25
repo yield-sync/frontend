@@ -53,7 +53,7 @@
 	const loading = ref(true);
 
 	const selectedCandleInterval = ref('5m');
-	const barThickness = ref(3);
+	const barThickness = ref(null);
 	const chartRef = ref(null);
 	const candles = ref([]);
 	const requestError = ref("");
@@ -115,43 +115,63 @@
 		{
 			symbol.value = stockStore.stock[props.cik].symbol;
 
+			let relevantCandleCount;
+
 			let response;
 
 			switch (selectedCandleInterval.value)
 			{
 				case '1m':
+					relevantCandleCount = 360;
+
 					barThickness.value = 1
 					response = await authAxios.get(`/stock-candle-1m/read/${symbol.value}`);
 					break;
+
 				case '3m':
+					relevantCandleCount = 120;
+
 					barThickness.value = 3
 					response = await authAxios.get(`/stock-candle-3m/read/${symbol.value}`);
 					break;
+
 				case '5m':
-					barThickness.value = 5
+					relevantCandleCount = 160;
+
+					barThickness.value = 3
 					response = await authAxios.get(`/stock-candle-5m/read/${symbol.value}`);
 					break;
+
 				case '15m':
-					barThickness.value = 5
+					relevantCandleCount = 160;
+
+					barThickness.value = 3
 					response = await authAxios.get(`/stock-candle-15m/read/${symbol.value}`);
 					break;
+
 				case '1h':
-					barThickness.value = 5
+					relevantCandleCount = 300;
+
+					barThickness.value = 2
 					response = await authAxios.get(`/stock-candle-60m/read/${symbol.value}`);
 					break;
+
 				case '1d':
-					barThickness.value = 5
+					relevantCandleCount = 365;
+
+					barThickness.value = 10
 					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
 					break;
+
 				default:
 					break;
 			}
 
 			const foramttedcandles = convertCandles(response.data.candles);
 
-			candles.value = foramttedcandles;
+			candles.value = foramttedcandles.slice(0, relevantCandleCount);
 
-			stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, foramttedcandles);
+			stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, candles.value);
 		}
 		catch (error)
 		{
