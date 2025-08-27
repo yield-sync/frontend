@@ -50,9 +50,21 @@ export default defineStore<"App", State, Getters, Actions>(
 			{
 				const authAxios = axios.create({
 					baseURL: `${this.baseAPIURL}/api/sector`,
-					headers: {
-						authorization: `Bearer ${localStorage.getItem("authToken")}`
+				});
+
+				authAxios.interceptors.request.use((config) => {
+					const token = localStorage.getItem("authToken");
+
+					if (token)
+					{
+						config.headers.authorization = `Bearer ${token}`;
 					}
+					else
+					{
+						delete config.headers.authorization; // just in case
+					}
+
+					return config;
 				});
 
 				const response = await authAxios.get("/");
@@ -84,9 +96,16 @@ export default defineStore<"App", State, Getters, Actions>(
 			{
 				const authAxios = axios.create({
 					baseURL: `${this.baseAPIURL}/api/portfolio`,
-					headers: {
-						authorization: `Bearer ${localStorage.getItem("authToken")}`
+				});
+
+				authAxios.interceptors.request.use((config) => {
+					const token = localStorage.getItem("authToken");
+					if (token) {
+						config.headers.authorization = `Bearer ${token}`;
+					} else {
+						delete config.headers.authorization; // just in case
 					}
+					return config;
 				});
 
 				const response = await authAxios.get("/");

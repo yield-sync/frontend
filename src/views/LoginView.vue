@@ -1,6 +1,12 @@
 <template>
 	<VContainer>
-		<VCard color="dark" elevation="0" class="mx-auto p-5" style="max-width: 360px;">
+		<VCard v-if="appStore.loggedIn && !loading" color="dark" elevation="0" class="mx-auto p-5">
+			<VCardTitle class="py-6 text-center">
+				<h1>Dude, Ur Already Logged In!</h1>
+			</VCardTitle>
+		</VCard>
+
+		<VCard v-else color="dark" elevation="0" class="mx-auto p-5" style="max-width: 360px;">
 			<VCardTitle class="py-6 text-center">
 				<h2 class="text-center">Login</h2>
 			</VCardTitle>
@@ -97,8 +103,6 @@
 			loginError.value = "";
 
 			loginMessage.value = "Success!";
-			console.log(response.data.token);
-
 
 			localStorage.setItem("authToken",  response.data.token);
 
@@ -106,7 +110,7 @@
 
 			await new Promise((resolve) =>
 			{
-				return setTimeout(resolve, 2000);
+				return setTimeout(resolve, 500);
 			});
 
 			router.push("/");
