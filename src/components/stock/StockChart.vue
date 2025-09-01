@@ -93,15 +93,30 @@
 	{
 		loading.value = true;
 
-		function convertCandles(data)
-		{
-			return data.map(({ open, close, high, low, start }) => ({
+		function convertCandles(data) {
+		return data.map(({ open, close, high, low, start }) => {
+			if (
+				open == null ||
+				close == null ||
+				high == null ||
+				low == null
+			)
+			{
+				// mark invalid rows
+				return null;
+			}
+
+			return {
 				x: new Date(start),
 				c: Number(close),
 				h: Number(high),
 				l: Number(low),
 				o: Number(open),
-			}));
+			};
+			}).filter(
+				// 🚀 only real candles go into the chart
+				candle => candle !== null
+			);
 		}
 
 		const authAxios = axios.create({
@@ -271,8 +286,6 @@
 						type: "time",
 						ticks: {
 							source: "auto",
-							maxRotation: 0,
-							autoSkip: true,
 							color: "white",
 						}
 					},
@@ -280,7 +293,7 @@
 						ticks: {
 							callback: (value) =>
 							{
-								return `$${value}`;
+								return `$${Number(value).toFixed(2)}`;
 							},
 							color: "white",
 						}
