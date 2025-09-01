@@ -42,6 +42,10 @@
 								</div>
 							</VCol>
 
+							<VCol v-if="stock.is_etf == '1'" cols="12" sm="4" md="3" lg="12">
+								<h3 class="text-primary">ETF</h3>
+							</VCol>
+
 							<VCol cols="12" sm="4" md="3" lg="12">
 								<h3 class="text-primary">Trailing P/E (TTM)</h3>
 
@@ -160,9 +164,9 @@
 					<VCol cols="4" sm="4" md="3">
 						<h3 class="text-primary">Refreshed</h3>
 
-						<h3 v-if="stock.refreshed" class="text-success">Refreshed</h3>
+						<h3 v-if="stock.refreshed" class="text-success">✅</h3>
 
-						<h3 v-else class="text-light">Not Refreshed</h3>
+						<h3 v-else class="text-light">❌</h3>
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
