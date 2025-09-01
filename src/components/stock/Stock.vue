@@ -166,6 +166,12 @@
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
+						<h3 class="text-primary">Refreshed On</h3>
+
+						<h3>{{ new Date(stock.refreshed_on).toLocaleString() }}</h3>
+					</VCol>
+
+					<VCol cols="4" sm="4" md="3">
 						<h3 class="text-primary">Price On Refresh</h3>
 
 						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
