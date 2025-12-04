@@ -94,7 +94,7 @@
 		loading.value = true;
 
 		function convertCandles(data) {
-		return data.map(({ open, close, high, low, start }) => {
+		return data.map(({ open, close, high, low, end }) => {
 			if (
 				open == null ||
 				close == null ||
@@ -107,7 +107,7 @@
 			}
 
 			return {
-				x: new Date(start),
+				x: new Date(end),
 				c: Number(close),
 				h: Number(high),
 				l: Number(low),
