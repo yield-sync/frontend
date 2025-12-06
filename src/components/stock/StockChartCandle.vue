@@ -61,7 +61,7 @@
 		if (!ctx)
 		{
 			return;
-		};
+		}
 
 		chartInstance.value = new Chart(ctx, {
 			type: "candlestick",
@@ -97,25 +97,28 @@
 						mode: "nearest",
 						intersect: true,
 						callbacks: {
-							title: (tooltipItems) => {
+							title: (tooltipItems) =>
+							{
 								// Show date
 								const item = tooltipItems[0];
 								const date = new Date(item.raw.x);
 								// e.g., "Jul 20, 2025, 9:31:00 AM"
 								return date.toLocaleString();
 							},
-							label: () => {
+							label: () =>
+							{
 								// Suppress default label
-								return '';
+								return "";
 							},
-							afterBody: (tooltipItems) => {
+							afterBody: (tooltipItems) =>
+							{
 								const item = tooltipItems[0];
 								const { o, h, l, c } = item.raw;
 								return [
 									`Open: $${o.toFixed(2)}`,
 									`High: $${h.toFixed(2)}`,
 									`Low: $${l.toFixed(2)}`,
-									`Close: $${c.toFixed(2)}`
+									`Close: $${c.toFixed(2)}`,
 								];
 							}
 						}
@@ -141,7 +144,10 @@
 				},
 			}
 		});
-	}
+	};
 
-	onMounted(() => { setChart(); });
+	onMounted(() =>
+	{
+		setChart();
+	});
 </script>

@@ -1,13 +1,15 @@
 <template>
 	<div>
 		<VBtn
-			v-for="cI in ['1m', '3m', '5m', '15m', '1h', '1d']"
+			v-for="cI in [
+				'1m', '3m', '5m', '15m', '1h', '1d',
+			]"
 			@click="changeCandleInterval(cI)"
 			:key="cI"
 			color="primary"
 			density="compact"
 			class="mr-1 mb-2 px-0 py-0"
-			rounded=lg
+			rounded="lg"
 			:variant="selectedCandleInterval == cI ? 'flat' : ''"
 		>
 			{{ cI }}
@@ -17,7 +19,7 @@
 	<div v-if="loading" class="text-center">Loading..</div>
 
 	<div v-else class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
-		<StockChartCandle :candles="candles" />
+		<StockChartCandle :candles="candles"/>
 	</div>
 
 	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
@@ -35,7 +37,9 @@
 	import useStockCandleStore from "../../stores/StockCandle";
 
 
-	const emit = defineEmits(["update:interval"]);
+	const emit = defineEmits([
+		"update:interval",
+	]);
 
 	const appStore = useAppStore();
 	const stockStore = useStockStore();
@@ -43,8 +47,9 @@
 
 	const loading = ref(true);
 
-	const selectedCandleInterval = ref('1m');
-	const candles = ref([]);
+	const selectedCandleInterval = ref("1m");
+	const candles = ref([
+	]);
 	const requestError = ref("");
 
 
@@ -57,7 +62,8 @@
 
 	const changeCandleInterval = async (interval) =>
 	{
-		const convertCandles = function (data) {
+		const convertCandles = function (data) 
+		{
 			return data.map(
 				({ open, close, high, low, end }) =>
 				{
@@ -82,9 +88,12 @@
 				}
 			).filter(
 				// 🚀 only real candles go into the chart
-				candle => candle !== null
+				(candle) => 
+				{
+					return candle !== null;
+				}
 			);
-		}
+		};
 
 		const getStockCandle = async () =>
 		{
@@ -92,7 +101,8 @@
 				baseURL: `${appStore.baseAPIURL}/api`,
 			});
 
-			authAxios.interceptors.request.use((config) => {
+			authAxios.interceptors.request.use((config) => 
+			{
 				const token = localStorage.getItem("authToken");
 
 				if (token)
@@ -117,37 +127,37 @@
 
 				switch (selectedCandleInterval.value)
 				{
-					case '1m':
+					case "1m":
 						relevantCandleCount = 360;
 
 						response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
 						break;
 
-					case '3m':
+					case "3m":
 						relevantCandleCount = 120;
 
 						response = await authAxios.get(`/stock-candle-3m/read/${symbol}`);
 						break;
 
-					case '5m':
+					case "5m":
 						relevantCandleCount = 160;
 
 						response = await authAxios.get(`/stock-candle-5m/read/${symbol}`);
 						break;
 
-					case '15m':
+					case "15m":
 						relevantCandleCount = 160;
 
 						response = await authAxios.get(`/stock-candle-15m/read/${symbol}`);
 						break;
 
-					case '1h':
+					case "1h":
 						relevantCandleCount = 300;
 
 						response = await authAxios.get(`/stock-candle-60m/read/${symbol}`);
 						break;
 
-					case '1d':
+					case "1d":
 						relevantCandleCount = 365;
 
 						response = await authAxios.get(`/stock-candle-1440m/read/${symbol}`);
@@ -191,7 +201,7 @@
 			return;
 		}
 
-		await changeCandleInterval(selectedCandleInterval.value)
+		await changeCandleInterval(selectedCandleInterval.value);
 
 		loading.value = false;
 	});
