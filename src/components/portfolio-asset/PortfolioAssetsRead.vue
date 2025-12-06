@@ -21,6 +21,7 @@
 				<h6 id="symbol-name-sector-industry" class="text-light">
 					{{ stringShortener(`${a.sector} - ${a.industry}`, 100) }}
 				</h6>
+
 				<h6 v-if="a.sector_override" id="symbol-name-sector-industry" class="text-warning">
 					Sector Override: {{ stringShortener(a.sector_override, 100) }}
 				</h6>
@@ -217,20 +218,21 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
 		});
 
-	authAxios.interceptors.request.use((config) => {
-		const token = localStorage.getItem("authToken");
-
-		if (token)
+		authAxios.interceptors.request.use((config) => 
 		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
+			const token = localStorage.getItem("authToken");
 
-		return config;
-	});
+			if (token)
+			{
+				config.headers.authorization = `Bearer ${token}`;
+			}
+			else
+			{
+				delete config.headers.authorization; // just in case
+			}
+
+			return config;
+		});
 
 		try
 		{
@@ -254,20 +256,21 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
 		});
 
-	authAxios.interceptors.request.use((config) => {
-		const token = localStorage.getItem("authToken");
-
-		if (token)
+		authAxios.interceptors.request.use((config) => 
 		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
+			const token = localStorage.getItem("authToken");
 
-		return config;
-	});
+			if (token)
+			{
+				config.headers.authorization = `Bearer ${token}`;
+			}
+			else
+			{
+				delete config.headers.authorization; // just in case
+			}
+
+			return config;
+		});
 
 		try
 		{

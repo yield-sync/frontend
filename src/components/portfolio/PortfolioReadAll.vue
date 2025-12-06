@@ -2,7 +2,8 @@
 	<VContainer v-if="app.loggedIn" style="max-width: 600px;">
 		<VRow v-if="!requestError">
 			<VCol v-if="app.portfolios.length > 0" v-for="p in app.portfolios" :key="p.id" cols="12">
-				<VBtn @click="router.push(`/portfolio/${p.id}`)" size=lg color="primary" elevation="0" class="w-100 py-6 rounded-xl">
+				<VBtn @click="router.push(`/portfolio/${p.id}`)" size="lg" color="primary" elevation="0"
+					class="w-100 py-6 rounded-xl">
 					{{ p.name }}
 				</VBtn>
 			</VCol>

@@ -56,7 +56,8 @@
 			baseURL: `${appStore.baseAPIURL}/api`,
 		});
 
-		authAxios.interceptors.request.use((config) => {
+		authAxios.interceptors.request.use((config) => 
+		{
 			const token = localStorage.getItem("authToken");
 
 			if (token)

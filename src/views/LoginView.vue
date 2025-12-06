@@ -6,7 +6,8 @@
 			</VCardTitle>
 		</VCard>
 
-		<VCard v-else color="dark" elevation="0" class="mx-auto p-5" style="max-width: 360px;">
+		<VCard v-else color="dark" elevation="0" class="mx-auto p-5"
+			style="max-width: 360px;">
 			<VCardTitle class="py-6 text-center">
 				<h2 class="text-center">Login</h2>
 			</VCardTitle>

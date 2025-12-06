@@ -42,7 +42,8 @@
 								</div>
 							</VCol>
 
-							<VCol v-if="stock.is_etf == '1'" cols="12" sm="4" md="3" lg="12">
+							<VCol v-if="stock.is_etf == '1'" cols="12" sm="4" md="3"
+								lg="12">
 								<h3 class="text-primary">ETF</h3>
 							</VCol>
 
@@ -52,19 +53,22 @@
 								<h3>{{ Number(computeTPE()).toFixed(2) }}</h3>
 							</VCol>
 
-							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3"
+								lg="12">
 								<h3 class="text-primary">Shares Outstanding</h3>
 
 								<h3>{{ Number(stock.share_class_shares_outstanding).toLocaleString("en-US") }}</h3>
 							</VCol>
 
-							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3"
+								lg="12">
 								<h3 class="text-primary">Weighted Shares Outstanding</h3>
 
 								<h3>{{ Number(stock.weighted_shares_outstanding).toLocaleString("en-US") }}</h3>
 							</VCol>
 
-							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3"
+								lg="12">
 								<h3 class="text-primary">Market Cap.</h3>
 
 								<h3>
@@ -80,7 +84,8 @@
 								</h3>
 							</VCol>
 
-							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3" lg="12">
+							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3"
+								lg="12">
 								<h3 class="text-primary">Weighted Market Cap.</h3>
 
 								<h3>
@@ -99,14 +104,15 @@
 					</VCol>
 
 					<VCol cols="12" lg="10">
-						<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event" />
+						<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event"/>
 					</VCol>
 
 					<VCol v-if="stockEarnings.length > 0" cols="12">
 						<h3 class="text-primary">Earnings</h3>
 
 						<VRow>
-							<VCol v-for="s in stockEarnings" cols="12" sm="6" md="6" lg="4" xl="3" class="mt-3">
+							<VCol v-for="s in stockEarnings" cols="12" sm="6" md="6"
+								lg="4" xl="3" class="mt-3">
 								<VCard color="secondary" rounded="xl">
 									<VCardTitle>
 										{{ new Date(s.report_date).toLocaleDateString() }}
@@ -114,8 +120,11 @@
 
 									<VCardText>
 										<p>Expected EPS: {{ Number(s.eps_estimated).toLocaleString("en-US") }}</p>
+
 										<p>Actual EPS: {{ Number(s.eps_actual).toLocaleString("en-US") }}</p>
+
 										<p>Expected Revenue: {{ Number(s.revenue_estimated).toLocaleString("en-US") }}</p>
+
 										<p>Actual Revenue: {{ Number(s.revenue_actual).toLocaleString("en-US") }}</p>
 									</VCardText>
 								</VCard>
@@ -233,23 +242,23 @@
 
 		switch (selectedInterval.value)
 		{
-			case '1m':
-				candlesArray = "stockCandle1m"
+			case "1m":
+				candlesArray = "stockCandle1m";
 				break;
-			case '3m':
-				candlesArray = "stockCandle3m"
+			case "3m":
+				candlesArray = "stockCandle3m";
 				break;
-			case '5m':
-				candlesArray = "stockCandle5m"
+			case "5m":
+				candlesArray = "stockCandle5m";
 				break;
-			case '15m':
-				candlesArray = "stockCandle15m"
+			case "15m":
+				candlesArray = "stockCandle15m";
 				break;
-			case '1h':
-				candlesArray = "stockCandle1h"
+			case "1h":
+				candlesArray = "stockCandle1h";
 				break;
-			case '1d':
-				candlesArray = "stockCandle1d"
+			case "1d":
+				candlesArray = "stockCandle1d";
 				break;
 			default:
 				return "N/A";
@@ -265,14 +274,14 @@
 				const candlesCount = stockCandleStore[candlesArray][stock.value.cik].length - 0;
 
 				const oldest = stockCandleStore[candlesArray][stock.value.cik][candlesCount - 1].o;
-				const latest = stockCandleStore[candlesArray][stock.value.cik][0].c
+				const latest = stockCandleStore[candlesArray][stock.value.cik][0].c;
 
 				return Number((latest / oldest - 1) * 100);
 			}
 		}
 
 		return Number(0);
-	}
+	};
 
 	const computeTPE = () =>
 	{
@@ -306,13 +315,13 @@
 		{
 			return Number(
 				Number(
-					stockCandleStore.stockCandle1m?.[stock.cik]?.[0]?.c ?? stock.value.price_on_refresh
+					stockCandleStore.stockCandle1m?.[stock.value.cik]?.[0]?.c ?? stock.value.price_on_refresh
 				).toFixed(2) / (stockEarnings.value[0].eps_actual * 4)
 			).toFixed(2);
 		}
 
 		return 0;
-	}
+	};
 
 	const getStock = async () =>
 	{
@@ -322,7 +331,8 @@
 			baseURL: `${appStore.baseAPIURL}/api`,
 		});
 
-		authAxios.interceptors.request.use((config) => {
+		authAxios.interceptors.request.use((config) => 
+		{
 			const token = localStorage.getItem("authToken");
 
 			if (token)

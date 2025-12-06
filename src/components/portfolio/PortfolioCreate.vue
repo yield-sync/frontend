@@ -5,6 +5,7 @@
 				<VCol cols="12">
 					<h3 class="text-light">Create Portfolio</h3>
 				</VCol>
+
 				<VCol cols="8">
 					<VTextField
 						v-model="portfolioName"
@@ -84,7 +85,8 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio`,
 		});
 
-		authAxios.interceptors.request.use((config) => {
+		authAxios.interceptors.request.use((config) => 
+		{
 			const token = localStorage.getItem("authToken");
 
 			if (token)

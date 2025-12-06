@@ -59,26 +59,26 @@ export default defineStore<"StockCandle", State, {}, {}>(
 			{
 				switch (selectedCandleInterval)
 				{
-					case '1m':
-						this.stockCandle1m[cik] = stockCandle1m;
-						break;
-					case '3m':
-						this.stockCandle3m[cik] = stockCandle1m;
-						break;
-					case '5m':
-						this.stockCandle5m[cik] = stockCandle1m;
-						break;
-					case '15m':
-						this.stockCandle15m[cik] = stockCandle1m;
-						break;
-					case '1h':
-						this.stockCandle1h[cik] = stockCandle1m;
-						break;
-					case '1d':
-						this.stockCandle1d[cik] = stockCandle1m;
-						break;
-					default:
-						break;
+				case "1m":
+					this.stockCandle1m[cik] = stockCandle1m;
+					break;
+				case "3m":
+					this.stockCandle3m[cik] = stockCandle1m;
+					break;
+				case "5m":
+					this.stockCandle5m[cik] = stockCandle1m;
+					break;
+				case "15m":
+					this.stockCandle15m[cik] = stockCandle1m;
+					break;
+				case "1h":
+					this.stockCandle1h[cik] = stockCandle1m;
+					break;
+				case "1d":
+					this.stockCandle1d[cik] = stockCandle1m;
+					break;
+				default:
+					break;
 				}
 			}
 		},

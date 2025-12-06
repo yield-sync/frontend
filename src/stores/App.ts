@@ -52,7 +52,8 @@ export default defineStore<"App", State, Getters, Actions>(
 					baseURL: `${this.baseAPIURL}/api/sector`,
 				});
 
-				authAxios.interceptors.request.use((config) => {
+				authAxios.interceptors.request.use((config) => 
+				{
 					const token = localStorage.getItem("authToken");
 
 					if (token)
@@ -98,11 +99,15 @@ export default defineStore<"App", State, Getters, Actions>(
 					baseURL: `${this.baseAPIURL}/api/portfolio`,
 				});
 
-				authAxios.interceptors.request.use((config) => {
+				authAxios.interceptors.request.use((config) => 
+				{
 					const token = localStorage.getItem("authToken");
-					if (token) {
+					if (token) 
+					{
 						config.headers.authorization = `Bearer ${token}`;
-					} else {
+					}
+					else 
+					{
 						delete config.headers.authorization; // just in case
 					}
 					return config;

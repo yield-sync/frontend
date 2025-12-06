@@ -4,7 +4,7 @@
 			<!-- Logo -->
 			<VCol cols="12" md="3" class="d-flex align-center">
 				<RouterLink to="/" class="text-decoration-none d-flex align-center">
-					<img src="/favicon.png" style="height: 20px; margin-right: 8px;" />
+					<img src="/favicon.png" style="height: 20px; margin-right: 8px;"/>
 
 					<h2 class="text-primary mb-0">Yield Sync</h2>
 				</RouterLink>
@@ -13,7 +13,7 @@
 			<!-- Search Bar -->
 			<VCol cols="12" md="6" class="d-flex justify-center">
 				<div style="width: 100%; max-width: 500px;">
-					<SearchBars />
+					<SearchBars/>
 				</div>
 			</VCol>
 
@@ -25,7 +25,8 @@
 					</VBtn>
 				</RouterLink>
 
-				<VBtn v-else @click="logOut" color="error" variant="flat" rounded class="text-none mx-2" elevation="0">
+				<VBtn v-else @click="logOut" color="error" variant="flat"
+					rounded class="text-none mx-2" elevation="0">
 					Log Out
 				</VBtn>
 			</VCol>

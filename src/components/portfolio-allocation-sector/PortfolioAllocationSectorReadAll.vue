@@ -191,7 +191,8 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
 		});
 
-		authAxios.interceptors.request.use((config) => {
+		authAxios.interceptors.request.use((config) => 
+		{
 			const token = localStorage.getItem("authToken");
 
 			if (token)
@@ -238,20 +239,21 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
 		});
 
-	authAxios.interceptors.request.use((config) => {
-		const token = localStorage.getItem("authToken");
-
-		if (token)
+		authAxios.interceptors.request.use((config) => 
 		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
+			const token = localStorage.getItem("authToken");
 
-		return config;
-	});
+			if (token)
+			{
+				config.headers.authorization = `Bearer ${token}`;
+			}
+			else
+			{
+				delete config.headers.authorization; // just in case
+			}
+
+			return config;
+		});
 
 		const response = await authAxios.get(`/${props.portfolio_id}`);
 
@@ -270,20 +272,21 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
 		});
 
-	authAxios.interceptors.request.use((config) => {
-		const token = localStorage.getItem("authToken");
-
-		if (token)
+		authAxios.interceptors.request.use((config) => 
 		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
+			const token = localStorage.getItem("authToken");
 
-		return config;
-	});
+			if (token)
+			{
+				config.headers.authorization = `Bearer ${token}`;
+			}
+			else
+			{
+				delete config.headers.authorization; // just in case
+			}
+
+			return config;
+		});
 
 		try
 		{

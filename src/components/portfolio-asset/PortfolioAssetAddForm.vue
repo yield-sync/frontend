@@ -187,7 +187,8 @@
 			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
 		});
 
-		authAxios.interceptors.request.use((config) => {
+		authAxios.interceptors.request.use((config) => 
+		{
 			const token = localStorage.getItem("authToken");
 
 			if (token)
@@ -236,20 +237,21 @@
 
 		});
 
-	authAxios.interceptors.request.use((config) => {
-		const token = localStorage.getItem("authToken");
-
-		if (token)
+		authAxios.interceptors.request.use((config) => 
 		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
+			const token = localStorage.getItem("authToken");
 
-		return config;
-	});
+			if (token)
+			{
+				config.headers.authorization = `Bearer ${token}`;
+			}
+			else
+			{
+				delete config.headers.authorization; // just in case
+			}
+
+			return config;
+		});
 
 		selectedSuggestionIndex.value = -1;
 
