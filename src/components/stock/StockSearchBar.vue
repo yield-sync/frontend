@@ -59,7 +59,9 @@
 
 <script setup>
 	import axios from "axios";
-	import { ref, onMounted, onBeforeUnmount } from "vue";
+	import {
+		ref, onMounted, onBeforeUnmount 
+	} from "vue";
 	import { useRouter } from "vue-router";
 
 	import useAppStore from "@/stores/App";

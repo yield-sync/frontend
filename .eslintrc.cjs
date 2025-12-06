@@ -107,11 +107,20 @@ module.exports = {
 			"warn",
 			{
 				"ObjectExpression": "always",
-				"ImportDeclaration": "never",
+				"ImportDeclaration": {
+					"multiline": true,
+					"minProperties": 3
+				},
 				"ExportDeclaration": {
-					"multiline": true, "minProperties": 3 
+					"multiline": true,
+					"minProperties": 3,
+					"consistent": true
 				}
 			},
+		],
+		"object-curly-spacing": [
+			"warn",
+			"always",
 		],
 		"quotes": [
 			"warn",
@@ -273,7 +282,22 @@ module.exports = {
 		"vue/no-spaces-around-equal-signs-in-attribute": [
 			"warn",
 		],
-		"vue/padding-line-between-blocks": [
+		"vue/object-curly-newline": [
+			"warn",
+			{
+				"ObjectExpression": "always",
+				"ImportDeclaration": {
+					"multiline": true,
+					"minProperties": 1
+				},
+				"ExportDeclaration": {
+					"multiline": true,
+					"minProperties": 3,
+					"consistent": true
+				}
+			},
+		],
+		"vue/object-curly-spacing": [
 			"warn",
 			"always",
 		],
