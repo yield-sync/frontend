@@ -1,5 +1,5 @@
 <template>
-	<div class="text-right">
+	<div>
 		<VBtn
 			v-for="cI in ['1m', '3m', '5m', '15m', '1h', '1d']"
 			@click="changeCandleInterval(cI)"
@@ -19,7 +19,6 @@
 	<div v-else class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
 		<StockChartCandle :candles="candles" />
 	</div>
-
 
 	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
 </template>
@@ -44,11 +43,9 @@
 
 	const loading = ref(true);
 
-	const selectedCandleInterval = ref('5m');
-	const barThickness = ref(null);
+	const selectedCandleInterval = ref('1m');
 	const candles = ref([]);
 	const requestError = ref("");
-	const symbol = ref(null);
 
 
 	const props = defineProps({
@@ -60,18 +57,7 @@
 
 	const changeCandleInterval = async (interval) =>
 	{
-		selectedCandleInterval.value = interval;
-
-		emit("update:interval", interval);
-
-		await getStockCandle();
-	};
-
-	const getStockCandle = async () =>
-	{
-		loading.value = true;
-
-		function convertCandles(data) {
+		const convertCandles = function (data) {
 			return data.map(
 				({ open, close, high, low, end }) =>
 				{
@@ -100,92 +86,96 @@
 			);
 		}
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api`,
-		});
-
-		authAxios.interceptors.request.use((config) => {
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
-		try
+		const getStockCandle = async () =>
 		{
-			symbol.value = stockStore.stock[props.cik].symbol;
+			const authAxios = axios.create({
+				baseURL: `${appStore.baseAPIURL}/api`,
+			});
 
-			let relevantCandleCount;
+			authAxios.interceptors.request.use((config) => {
+				const token = localStorage.getItem("authToken");
 
-			let response;
+				if (token)
+				{
+					config.headers.authorization = `Bearer ${token}`;
+				}
+				else
+				{
+					delete config.headers.authorization; // just in case
+				}
 
-			switch (selectedCandleInterval.value)
+				return config;
+			});
+
+			try
 			{
-				case '1m':
-					relevantCandleCount = 360;
+				const symbol = stockStore.stock[props.cik].symbol;
 
-					barThickness.value = 1
-					response = await authAxios.get(`/stock-candle-1m/read/${symbol.value}`);
-					break;
+				let relevantCandleCount;
 
-				case '3m':
-					relevantCandleCount = 120;
+				let response;
 
-					barThickness.value = 3
-					response = await authAxios.get(`/stock-candle-3m/read/${symbol.value}`);
-					break;
+				switch (selectedCandleInterval.value)
+				{
+					case '1m':
+						relevantCandleCount = 360;
 
-				case '5m':
-					relevantCandleCount = 160;
+						response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
+						break;
 
-					barThickness.value = 3
-					response = await authAxios.get(`/stock-candle-5m/read/${symbol.value}`);
-					break;
+					case '3m':
+						relevantCandleCount = 120;
 
-				case '15m':
-					relevantCandleCount = 160;
+						response = await authAxios.get(`/stock-candle-3m/read/${symbol}`);
+						break;
 
-					barThickness.value = 3
-					response = await authAxios.get(`/stock-candle-15m/read/${symbol.value}`);
-					break;
+					case '5m':
+						relevantCandleCount = 160;
 
-				case '1h':
-					relevantCandleCount = 300;
+						response = await authAxios.get(`/stock-candle-5m/read/${symbol}`);
+						break;
 
-					barThickness.value = 2
-					response = await authAxios.get(`/stock-candle-60m/read/${symbol.value}`);
-					break;
+					case '15m':
+						relevantCandleCount = 160;
 
-				case '1d':
-					relevantCandleCount = 365;
+						response = await authAxios.get(`/stock-candle-15m/read/${symbol}`);
+						break;
 
-					barThickness.value = 10
-					response = await authAxios.get(`/stock-candle-1440m/read/${symbol.value}`);
-					break;
+					case '1h':
+						relevantCandleCount = 300;
 
-				default:
-					break;
+						response = await authAxios.get(`/stock-candle-60m/read/${symbol}`);
+						break;
+
+					case '1d':
+						relevantCandleCount = 365;
+
+						response = await authAxios.get(`/stock-candle-1440m/read/${symbol}`);
+						break;
+
+					default:
+						break;
+				}
+
+				const foramttedcandles = convertCandles(response.data.candles);
+
+				candles.value = foramttedcandles.slice(0, relevantCandleCount);
+
+				stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, candles.value);
 			}
+			catch (error)
+			{
+				requestError.value = error.response?.data.message || error.message;
+			}
+		};
 
-			const foramttedcandles = convertCandles(response.data.candles);
+		loading.value = true;
 
-			candles.value = foramttedcandles.slice(0, relevantCandleCount);
+		selectedCandleInterval.value = interval;
 
-			stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, candles.value);
-		}
-		catch (error)
-		{
-			requestError.value = error.response?.data.message || error.message;
-		}
+		emit("update:interval", interval);
 
+		await getStockCandle();
 
 		loading.value = false;
 	};
@@ -196,12 +186,10 @@
 
 		if (!stockStore.stock[props.cik])
 		{
-			requestError.value = "Stock not found.";
+			requestError.value = `Stock not found with cik "${props.cik}".`;
 			loading.value = false;
 			return;
 		}
-
-		symbol.value = stockStore.stock[props.cik].symbol;
 
 		await changeCandleInterval(selectedCandleInterval.value)
 

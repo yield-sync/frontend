@@ -18,20 +18,6 @@
 	import { onMounted, ref } from "vue";
 
 
-	const chartInstance = ref(null);
-	const loading = ref(true);
-
-	const chartRef = ref(null);
-
-
-	const props = defineProps({
-		candles: {
-			type: Array,
-			required: true
-		}
-	});
-
-
 	Chart.register(
 		TimeScale,
 		LinearScale,
@@ -43,11 +29,23 @@
 		CandlestickElement
 	);
 
+
+	const chartInstance = ref(null);
+
+	const chartRef = ref(null);
+
+	const props = defineProps({
+		candles: {
+			type: Array,
+			required: true
+		}
+	});
+
 	const setChart = () =>
 	{
 		if (!chartRef.value)
 		{
-			console.log("Chart ref not found");
+			console.error("Chart ref not found");
 
 			return;
 		}
@@ -145,14 +143,5 @@
 		});
 	}
 
-	onMounted(async () =>
-	{
-		loading.value = true;
-
-		console.log(props.candles);
-
-		await setChart();
-
-		loading.value = false;
-	});
+	onMounted(() => { setChart(); });
 </script>
