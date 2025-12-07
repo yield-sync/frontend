@@ -109,14 +109,24 @@
 
 					<VCol v-if="stockEarnings.length > 0" cols="12">
 						<VRow>
-							<VCol cols="12" sm=6 style="height: 200px;">
-								<h2 class="text-center text-primary">Earnings</h2>
-								<StockChartEarnings :earnings="stockEarnings" />
+							<VCol cols="12" sm=6>
+								<div class="px-4 py-4 border border-primary rounded-lg">
+									<h2 class="mb-4 text-center text-primary">Earnings</h2>
+
+									<div style="height: 200px;">
+										<StockChartEarnings :earnings="stockEarnings" />
+									</div>
+								</div>
 							</VCol>
 
-							<VCol cols="12" sm=6 style="height: 200px;">
-								<h2 class="text-center text-primary">Revenue</h2>
-								<StockChartRevenue :earnings="stockEarnings" />
+							<VCol cols="12" sm=6>
+								<div class="px-4 py-4 border border-primary rounded-lg">
+									<h2 class="mb-4 text-center text-primary">Revenue</h2>
+
+									<div style="height: 200px;">
+										<StockChartRevenue :earnings="stockEarnings" />
+									</div>
+								</div>
 							</VCol>
 						</VRow>
 					</VCol>

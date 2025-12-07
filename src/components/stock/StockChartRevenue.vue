@@ -27,6 +27,7 @@ Chart.register(
 );
 
 const chartInstance = ref(null);
+const down = "#f63538";
 const up = "#30cc5a";
 const chartRef = ref(null);
 
@@ -79,7 +80,7 @@ const setChart = () => {
 			animations: false,
 			maintainAspectRatio: false,
 			plugins: {
-				legend: { display: true },
+				legend: { display: true, position: "bottom" },
 				tooltip: { enabled: true }
 			},
 			scales: {

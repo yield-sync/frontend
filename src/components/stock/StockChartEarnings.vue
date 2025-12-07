@@ -78,7 +78,7 @@ const setChart = () => {
 			animations: false,
 			maintainAspectRatio: false,
 			plugins: {
-				legend: { display: true },
+				legend: { display: true, position: "bottom" },
 				tooltip: { enabled: true }
 			},
 			scales: {
