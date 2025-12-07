@@ -1,25 +1,36 @@
 <template>
-	<div>
-		<VBtn
-			v-for="cI in [
-				'1m', '3m', '5m', '15m', '1h', '1d',
-			]"
-			@click="changeCandleInterval(cI)"
-			:key="cI"
-			color="primary"
-			density="compact"
-			class="mr-1 mb-2 px-0 py-0"
-			rounded="lg"
-			:variant="selectedCandleInterval == cI ? 'flat' : ''"
-		>
-			{{ cI }}
-		</VBtn>
-	</div>
+
+	<VRow>
+		<VCol cols="12" md="8">
+			<VBtn
+				v-for="cI in [
+					'1m', '3m', '5m', '15m', '1h', '1d',
+				]"
+				@click="changeCandleInterval(cI)"
+				:key="cI"
+				color="primary"
+				density="compact"
+				class="mr-1 mb-2 px-0 py-0"
+				rounded="lg"
+				:variant="selectedCandleInterval == cI ? 'flat' : ''"
+			>
+				{{ cI }}
+			</VBtn>
+		</VCol>
+
+		<VCol cols="12" md="4">
+			<v-tabs fixed-tabs v-model="chartType" background-color="transparent" class="mt-0">
+				<v-tab value="line" text="Line"></v-tab>
+				<v-tab value="candle" text="Candle"></v-tab>
+			</v-tabs>
+		</VCol>
+	</VRow>
 
 	<div v-if="loading" class="text-center">Loading..</div>
 
 	<div v-else class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
-		<StockChartCandle :candles="candles"/>
+		<StockChartCandle v-if="chartType == 'candle'" :candles="candles"/>
+		<StockChartLine v-if="chartType == 'line'" :candles="candles" />
 	</div>
 
 	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
@@ -31,6 +42,7 @@
 	import axios from "axios";
 	import { onMounted, ref } from "vue";
 
+	import StockChartLine from "./StockChartLine.vue";
 	import StockChartCandle from "./StockChartCandle.vue";
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
@@ -47,6 +59,8 @@
 
 	const loading = ref(true);
 
+	const chartType = ref("line");
+
 	const selectedCandleInterval = ref("1m");
 	const candles = ref([
 	]);
@@ -62,7 +76,7 @@
 
 	const changeCandleInterval = async (interval) =>
 	{
-		const convertCandles = function (data) 
+		const convertCandles = function (data)
 		{
 			return data.map(
 				({ open, close, high, low, end }) =>
@@ -88,7 +102,7 @@
 				}
 			).filter(
 				// 🚀 only real candles go into the chart
-				(candle) => 
+				(candle) =>
 				{
 					return candle !== null;
 				}
@@ -101,7 +115,7 @@
 				baseURL: `${appStore.baseAPIURL}/api`,
 			});
 
-			authAxios.interceptors.request.use((config) => 
+			authAxios.interceptors.request.use((config) =>
 			{
 				const token = localStorage.getItem("authToken");
 

@@ -19,16 +19,15 @@
 
 
 	Chart.register(
-		TimeScale,
-		LinearScale,
-		Tooltip,
-		Title,
-		Legend,
-		Filler,
 		CandlestickController,
-		CandlestickElement
+		CandlestickElement,
+		Filler,
+		Legend,
+		LinearScale,
+		Title,
+		TimeScale,
+		Tooltip,
 	);
-
 
 	const chartInstance = ref(null);
 
