@@ -108,26 +108,15 @@
 					</VCol>
 
 					<VCol v-if="stockEarnings.length > 0" cols="12">
-						<h3 class="text-primary">Earnings</h3>
-
 						<VRow>
-							<VCol v-for="s in stockEarnings" cols="12" sm="6" md="6"
-								lg="4" xl="3" class="mt-3">
-								<VCard color="secondary" rounded="xl">
-									<VCardTitle>
-										{{ new Date(s.report_date).toLocaleDateString() }}
-									</VCardTitle>
+							<VCol cols="12" sm=6 style="height: 200px;">
+								<h2 class="text-center text-primary">Earnings</h2>
+								<StockChartEarnings :earnings="stockEarnings" />
+							</VCol>
 
-									<VCardText>
-										<p>Expected EPS: {{ Number(s.eps_estimated).toLocaleString("en-US") }}</p>
-
-										<p>Actual EPS: {{ Number(s.eps_actual).toLocaleString("en-US") }}</p>
-
-										<p>Expected Revenue: {{ Number(s.revenue_estimated).toLocaleString("en-US") }}</p>
-
-										<p>Actual Revenue: {{ Number(s.revenue_actual).toLocaleString("en-US") }}</p>
-									</VCardText>
-								</VCard>
+							<VCol cols="12" sm=6 style="height: 200px;">
+								<h2 class="text-center text-primary">Revenue</h2>
+								<StockChartRevenue :earnings="stockEarnings" />
 							</VCol>
 						</VRow>
 					</VCol>
@@ -206,12 +195,13 @@
 <script setup>
 	import axios from "axios";
 	import {
-		ref, onMounted, watch 
+		ref, onMounted, watch
 	} from "vue";
 	import { useRoute } from "vue-router";
 
 	import StockChart from "./StockChart.vue";
-
+	import StockChartEarnings from "./StockChartEarnings.vue";
+	import StockChartRevenue from "./StockChartRevenue.vue";
 	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
 	import useStockCandleStore from "../../stores/StockCandle";
@@ -333,7 +323,7 @@
 			baseURL: `${appStore.baseAPIURL}/api`,
 		});
 
-		authAxios.interceptors.request.use((config) => 
+		authAxios.interceptors.request.use((config) =>
 		{
 			const token = localStorage.getItem("authToken");
 
