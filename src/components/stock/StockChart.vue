@@ -19,18 +19,22 @@
 		</VCol>
 
 		<VCol cols="12" md="4">
-			<v-tabs fixed-tabs v-model="chartType" background-color="transparent" class="mt-0">
-				<v-tab value="line" text="Line"></v-tab>
-				<v-tab value="candle" text="Candle"></v-tab>
-			</v-tabs>
+			<VTabs fixed-tabs v-model="chartType" background-color="transparent" class="mt-0">
+				<VTab value="line" text="Line"/>
+
+				<VTab value="candle" text="Candle"/>
+			</VTabs>
 		</VCol>
 	</VRow>
 
-	<div v-if="loading" class="text-center">Loading..</div>
+	<div class="px-4 py-4 border border-primary rounded-lg" style="height: 500px;">
+		<div v-if="loading" class="text-center">Loading Chart..</div>
 
-	<div v-else class="px-4 py-4 border border-primary rounded-lg" style="height: 600px;">
-		<StockChartCandle v-if="chartType == 'candle'" :candles="candles"/>
-		<StockChartLine v-if="chartType == 'line'" :candles="candles" />
+		<div v-else style="height: 100%;">
+			<StockChartCandle v-if="chartType === 'candle'" :candles/>
+
+			<StockChartLine v-if="chartType === 'line'" :candles/>
+		</div>
 	</div>
 
 	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
@@ -125,7 +129,7 @@
 				}
 				else
 				{
-					delete config.headers.authorization; // just in case
+					delete config.headers.authorization;
 				}
 
 				return config;
