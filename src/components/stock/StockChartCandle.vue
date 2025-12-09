@@ -129,7 +129,11 @@
 						ticks: {
 							source: "auto",
 							color: "white",
-						}
+							offsetAfterAutoskip: true,
+						},
+						grid: {
+							color: "#222222",
+						},
 					},
 					y: {
 						ticks: {
@@ -138,7 +142,10 @@
 								return `$${Number(value).toFixed(2)}`;
 							},
 							color: "white",
-						}
+						},
+						grid: {
+							color: "#222222",
+						},
 					}
 				},
 			}

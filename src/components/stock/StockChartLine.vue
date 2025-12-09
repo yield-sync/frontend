@@ -43,6 +43,11 @@
 		candles: {
 			type: Array,
 			required: true
+		},
+
+		selectedCandleInterval: {
+			type: String,
+			required: true
 		}
 	});
 
@@ -95,7 +100,7 @@
 						})),
 						pointRadius: 1,
 						tension: 0,
-						fill: false
+						fill: false,
 					},
 					{
 						backgroundColor: down,
@@ -107,13 +112,15 @@
 						})),
 						pointRadius: 1,
 						tension: 0,
-						fill: false
+						fill: false,
 					},
 				]
 			},
 			options: {
+				//spanGaps: true,
 				animations: false,
 				maintainAspectRatio: false,
+				//offsetAfterAutoskip: true,
 				plugins: {
 					legend: {
 						display: false,
@@ -125,20 +132,83 @@
 				},
 				scales: {
 					x: {
-						type: "time",
-
+						type: "category",
+						labels: props.candles.map(c =>
+						{
+							if (!c.x)
+							{
+								return "";
+							}
+							else if (props.selectedCandleInterval === '1m')
+							{
+								return new Date(c.x).toLocaleTimeString([], {
+									hour: "2-digit",
+									minute: "2-digit",
+									hour12: true
+								});
+							}
+							else if (props.selectedCandleInterval === '3m')
+							{
+								return new Date(c.x).toLocaleTimeString([], {
+									hour: "2-digit",
+									minute: "2-digit",
+									hour12: true
+								});
+							}
+							else if (props.selectedCandleInterval === '5m')
+							{
+								return new Date(c.x).toLocaleTimeString([], {
+									hour: "2-digit",
+									minute: "2-digit",
+									hour12: true
+								});
+							}
+							else if (props.selectedCandleInterval === '15m')
+							{
+								return new Date(c.x).toLocaleTimeString([], {
+									hour: "2-digit",
+									minute: "2-digit",
+									hour12: true
+								});
+							}
+							else if (props.selectedCandleInterval === '1h')
+							{
+								return new Date(c.x).toLocaleTimeString([], {
+									hour: "2-digit",
+									minute: "2-digit",
+									hour12: true
+								});
+							}
+							else if (props.selectedCandleInterval === '1d')
+							{
+								return new Date(c.x).getMonth() + "/" + new Date(c.x).getDate()
+							}
+							else
+							{
+								return new Date(c.x).getTime();
+							}
+						}),
+						reverse: true,
+						time: {
+							unit: true,
+						},
 						ticks: {
-							source: "auto",
+							source: "data",
 							color: "white",
 							maxTicksLimit: 10,
 						},
-
+						grid: {
+							color: "#222222",
+						},
 					},
 					y: {
 						ticks: {
 							color: "white",
-							callback: (v) => `$${v.toFixed(2)}`
-						}
+							callback: (v) => `$${v.toFixed(2)}`,
+						},
+						grid: {
+							color: "#222222",
+						},
 					}
 				}
 			}

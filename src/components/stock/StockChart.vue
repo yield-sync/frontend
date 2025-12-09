@@ -33,7 +33,7 @@
 		<div v-else style="height: 100%;">
 			<StockChartCandle v-if="chartType === 'candle'" :candles/>
 
-			<StockChartLine v-if="chartType === 'line'" :candles/>
+			<StockChartLine v-if="chartType === 'line'" :candles :selectedCandleInterval/>
 		</div>
 	</div>
 
