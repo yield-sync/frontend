@@ -85,10 +85,16 @@ const setChart = () => {
 				x: {
 					type: "category",
 					ticks: { color: "white" },
-					stacked: true
+					stacked: true,
+					grid: {
+						color: "#222222",
+					},
 				},
 				y: {
 					ticks: { color: "white" },
+					grid: {
+						color: "#222222",
+					},
 				}
 			}
 		}
