@@ -42,12 +42,26 @@
 	const props = defineProps({
 		candles: {
 			type: Array,
-			required: true
+			required: true,
+			validator: (value) => {
+				// ensure each candle has o/h/l/c/x keys
+				return Array.isArray(value) && (
+					value.every(c =>
+						c &&
+						"x" in c &&
+						"o" in c &&
+						"h" in c &&
+						"l" in c &&
+						"c" in c
+					)
+				);
+			}
 		},
 
 		selectedCandleInterval: {
 			type: String,
-			required: true
+			required: true,
+			validator: (value) => ["1m", "3m", "5m", "15m", "1h", "1d"].includes(value)
 		}
 	});
 
