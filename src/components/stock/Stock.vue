@@ -11,8 +11,14 @@
 				<VRow v-if="stock">
 					<VCol cols="12" class="pb-0">
 						<h1>
-							<a :href="stock.website" target="_blank" class="text-light" style="text-decoration: none;">
-								{{ stock.name }} ({{ stock.symbol }})
+							<a
+								:href="websiteUrl(stock.website) ?? undefined"
+								target="_blank"
+								rel="noopener"
+								class="text-light"
+								style="text-decoration: none;"
+							>
+								{{ stock.name }}<span v-if="stock.symbol"> ({{ stock.symbol }})</span>
 							</a>
 						</h1>
 					</VCol>
@@ -22,7 +28,9 @@
 					</VCol>
 
 					<VCol cols="4">
-						<h3 class="text-right text-light">{{ stock.exchange.toUpperCase() }} - {{ stock.cik }}</h3>
+						<h3 class="text-right text-light">
+							{{ stock.exchange ? `${stock.exchange.toUpperCase()} - ` : "" }}{{ stock.cik }}
+						</h3>
 					</VCol>
 
 					<VCol cols="12" lg="2">
@@ -30,22 +38,13 @@
 							<VCol cols="12">
 								<div class="rounded-lg" :class="computeChange() >= 0 ? 'bg-bull' : 'bg-bear'">
 									<h1 class="text-center text-light mx-0 my-0 px-0 py-0">
-										{{
-											Number(
-												stockCandleStore.stockCandle1m?.[stock.cik]?.[
-													0
-												]?.c ?? stock.price_on_refresh
-											).toFixed(2)
-										}}
+										{{ currentPrice().toFixed(2) }}
 										<span class="text-body-2">{{ Number(computeChange()).toFixed(2) }}%</span>
 									</h1>
 								</div>
 							</VCol>
 
-							<VCol v-if="stock.is_etf == '1'" cols="12" sm="4" md="3"
-								lg="12">
-								<h3 class="text-primary">ETF</h3>
-							</VCol>
+
 
 							<VCol cols="12" sm="4" md="3" lg="12">
 								<h3 class="text-primary">Trailing P/E (TTM)</h3>
@@ -53,50 +52,18 @@
 								<h3>{{ Number(computeTPE()).toFixed(2) }}</h3>
 							</VCol>
 
-							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3"
+							<VCol v-if="sharesOutstanding() > 0" cols="6" sm="4" md="3"
 								lg="12">
 								<h3 class="text-primary">Shares Outstanding</h3>
-
-								<h3>{{ Number(stock.share_class_shares_outstanding).toLocaleString("en-US") }}</h3>
+								<h3>{{ sharesOutstanding().toLocaleString("en-US") }}</h3>
 							</VCol>
-
-							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3"
-								lg="12">
-								<h3 class="text-primary">Weighted Shares Outstanding</h3>
-
-								<h3>{{ Number(stock.weighted_shares_outstanding).toLocaleString("en-US") }}</h3>
-							</VCol>
-
-							<VCol v-if="stock.share_class_shares_outstanding > 0" cols="6" sm="4" md="3"
+							<VCol v-if="sharesOutstanding() > 0" cols="6" sm="4" md="3"
 								lg="12">
 								<h3 class="text-primary">Market Cap.</h3>
-
 								<h3>
 									{{
-										Number(
-											Number(
-												stockCandleStore.stockCandle1m?.[stock.cik]?.[
-													0
-												]?.c ?? stock.price_on_refresh
-											).toFixed(2) * Number(stock.share_class_shares_outstanding)
-										).toLocaleString("en-US")
-									}}
-								</h3>
-							</VCol>
-
-							<VCol v-if="stock.weighted_shares_outstanding > 0" cols="6" sm="4" md="3"
-								lg="12">
-								<h3 class="text-primary">Weighted Market Cap.</h3>
-
-								<h3>
-									{{
-										Number(
-											Number(
-												stockCandleStore.stockCandle1m?.[stock.cik]?.[
-													0
-												]?.c ?? stock.price_on_refresh
-											).toFixed(2) * Number(stock.weighted_shares_outstanding)
-										).toLocaleString("en-US")
+										Math.round(Number(currentPrice().toFixed(2)) * sharesOutstanding())
+											.toLocaleString("en-US")
 									}}
 								</h3>
 							</VCol>
@@ -140,13 +107,7 @@
 							<VCol cols="12" md="4" lg="3">
 								<h3 class="text-primary">Address</h3>
 
-								<p class="mb-3">
-									{{ stock.address }}
-									{{ stock.city }},
-									{{ stock.state }}
-									{{ stock.zip }}
-									{{ stock.country }}
-								</p>
+								<p class="mb-3">{{ formatAddress(stock.business_address) || "—" }}</p>
 
 								<h3 class="text-primary">Full Time Employee</h3>
 
@@ -154,11 +115,11 @@
 
 								<h3 class="text-primary">CEO</h3>
 
-								<p class="mb-3">{{ stock.ceo }}</p>
+								<p class="mb-3">{{ stock.ceo ?? "—" }}</p>
 
 								<h3>IPO Date</h3>
 
-								<p class="mb-3">{{ stock.ipo_date }}</p>
+								<p class="mb-3">{{ stock.ipo_date ?? "—" }}</p>
 							</VCol>
 
 							<VCol cols="12" md="8" lg="9">
@@ -170,17 +131,8 @@
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-primary">Refreshed</h3>
-
-						<h3 v-if="stock.refreshed" class="text-success">✅</h3>
-
-						<h3 v-else class="text-light">❌</h3>
-					</VCol>
-
-					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-primary">Refreshed On</h3>
-
-						<h3>{{ new Date(stock.refreshed_on).toLocaleString() }}</h3>
+						<h3 class="text-primary">Updated On</h3>
+						<h3>{{ new Date(stock.updated_at).toLocaleString() }}</h3>
 					</VCol>
 
 					<VCol cols="4" sm="4" md="3">
@@ -203,22 +155,20 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import {
 		ref, onMounted, watch
 	} from "vue";
 	import { useRoute } from "vue-router";
 
+	import { errorMessage, getStock as apiGetStock } from "@/api";
 	import StockChart from "./StockChart.vue";
 	import StockChartEarnings from "./StockChartEarnings.vue";
 	import StockChartRevenue from "./StockChartRevenue.vue";
-	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
 	import useStockCandleStore from "../../stores/StockCandle";
 
 
 	const route = useRoute();
-	const appStore = useAppStore();
 	const stockStore = useStockStore();
 	const stockCandleStore = useStockCandleStore();
 
@@ -231,12 +181,52 @@
 
 	const cik = ref(props.cik);
 	const stock = ref();
-	const stockEarnings = ref();
+	const stockEarnings = ref([
+	]);
 	const requestError = ref("");
 	const loading = ref(true);
-
 	const selectedInterval = ref("");
 
+
+	/**
+	* Latest 1m close if candles are loaded, otherwise the price from the last profile refresh
+	*/
+	const currentPrice = () =>
+	{
+		return Number(stockCandleStore.stockCandle1m?.[stock.value.cik]?.[0]?.c ?? stock.value.price_on_refresh);
+	};
+
+	const sharesOutstanding = () =>
+	{
+		return Number(stock.value?.latest_facts?.shares_outstanding?.value ?? 0);
+	};
+
+	const websiteUrl = (website) =>
+	{
+		if (!website) return null;
+
+		return /^https?:\/\//i.test(website) ? website : `https://${website}`;
+	};
+
+	const formatAddress = (address) =>
+	{
+		if (!address) return "";
+
+		const cityLine = [
+			address.city,
+			[
+				address.state,
+				address.zip,
+			].filter(Boolean).join(" "),
+		].filter(Boolean).join(", ");
+
+		return [
+			address.street1,
+			address.street2,
+			cityLine,
+			address.country,
+		].filter(Boolean).join(" ");
+	};
 
 	const computeChange = () =>
 	{
@@ -263,26 +253,21 @@
 				candlesArray = "stockCandle1d";
 				break;
 			default:
-				return "N/A";
+				return 0;
 		}
 
-		if (candlesArray in stockCandleStore)
+		// Candles are stored newest first
+		const candles = stockCandleStore[candlesArray]?.[stock.value.cik];
+
+		if (candles && candles.length > 0)
 		{
-			if (
-				stock.value.cik in stockCandleStore[candlesArray] &&
-				stockCandleStore[candlesArray][stock.value.cik].length > 0
-			)
-			{
-				const candlesCount = stockCandleStore[candlesArray][stock.value.cik].length - 0;
+			const oldest = candles[candles.length - 1].o;
+			const latest = candles[0].c;
 
-				const oldest = stockCandleStore[candlesArray][stock.value.cik][candlesCount - 1].o;
-				const latest = stockCandleStore[candlesArray][stock.value.cik][0].c;
-
-				return Number((latest / oldest - 1) * 100);
-			}
+			return Number((latest / oldest - 1) * 100);
 		}
 
-		return Number(0);
+		return 0;
 	};
 
 	const computeTPE = () =>
@@ -293,78 +278,40 @@
 		* P/E = Price to Earnings Ratio
 		* TPE = Trailing P/E Ratio
 		*
-		* If there are less than 4 earnings reports, we will use the latest report's EPS and multiply it by 4 to
-		* estimate the TTM EPS.
+		* Uses the latest reported (actual) EPS annualized (x4). Rows with only an estimate are skipped.
 		*/
-		let totalEarningsPerShare = 0;
-
-		if (stockEarnings.value.length > 0)
+		const reported = (stockEarnings.value ?? []).filter((e) =>
 		{
-			for (let i = 0; i < 4; i++)
-			{
-				if (stockEarnings.value[i])
-				{
-					totalEarningsPerShare += Number(stockEarnings.value[i].eps_actual);
-				}
-				else
-				{
-					totalEarningsPerShare += Number(stockEarnings.value[0].eps_actual);
-				}
-			}
-		}
+			return e.eps_actual !== null && e.eps_actual !== undefined;
+		});
 
-		if (totalEarningsPerShare > 0)
-		{
-			return Number(
-				Number(
-					stockCandleStore.stockCandle1m?.[stock.value.cik]?.[0]?.c ?? stock.value.price_on_refresh
-				).toFixed(2) / (stockEarnings.value[0].eps_actual * 4)
-			).toFixed(2);
-		}
+		if (reported.length === 0) return 0;
 
-		return 0;
+		const annualEps = Number(reported[0].eps_actual) * 4;
+
+		if (annualEps <= 0) return 0;
+
+		return Number(currentPrice() / annualEps).toFixed(2);
 	};
 
 	const getStock = async () =>
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api`,
-		});
-
-		authAxios.interceptors.request.use((config) =>
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			const response = await authAxios.get(`/stock/read/${cik.value}`);
+			const response = await apiGetStock(String(cik.value));
 
-			stockEarnings.value = response.data.stockEarnings;
+			stockEarnings.value = response.earnings;
 
-			stockStore.addStock(cik.value, response.data.stock);
+			// Keyed by the stored CIK (unpadded) so the chart finds it whatever form the URL used
+			stockStore.addStock(response.stock.cik, response.stock);
 
-			stock.value = stockStore.stock[cik.value];
-
-			stock.value.refreshed = response.data.refreshed;
-
+			stock.value = stockStore.stock[response.stock.cik];
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to load stock.");
 		}
 
 		loading.value = false;
@@ -384,10 +331,11 @@
 		{
 			return route.params.cik;
 		},
-		async (newIsin) =>
+		async (newCik) =>
 		{
-			cik.value = newIsin;
+			if (!newCik) return;
 
+			cik.value = newCik;
 			requestError.value = null;
 			stock.value = null;
 

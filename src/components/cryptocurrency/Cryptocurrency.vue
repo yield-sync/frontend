@@ -27,15 +27,14 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import {
 		ref, onMounted, watch 
 	} from "vue";
 	import { useRoute } from "vue-router";
-	import useAppStore from "@/stores/App";
+	import { errorMessage, getCryptocurrency } from "@/api";
 
 	const route = useRoute();
-	const appStore = useAppStore();
+
 
 	const props = defineProps({
 		symbol: [
@@ -54,37 +53,13 @@
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			const response = await authAxios.get(`/cryptocurrency/read/${symbol.value}`);
-
-			console.log(response);
-
-			cryptocurrencyProfileResult.value = response.data.cryptocurrency;
+			cryptocurrencyProfileResult.value = await getCryptocurrency(String(symbol.value));
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to load cryptocurrency.");
 		}
 
 		loading.value = false;

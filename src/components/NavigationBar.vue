@@ -47,9 +47,7 @@
 
 	const logOut = () =>
 	{
-		localStorage.removeItem("authToken");
-
-		app.setLoggedIn(false);
+		app.logout();
 
 		router.push("/login");
 	};

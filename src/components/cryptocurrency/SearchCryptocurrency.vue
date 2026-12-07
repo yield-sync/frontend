@@ -9,7 +9,7 @@
 
 			<div
 				v-for="q in queryResult"
-				:key="q.symbol"
+				:key="q.id"
 				class="search-result-row"
 				@click="handleSelect(q)"
 			>
@@ -21,7 +21,7 @@
 					</VCol>
 
 					<VCol cols="3">
-						<h3 class="text-light">{{ q.exchange }}</h3>
+						<h3 class="text-light">{{ q.id }}</h3>
 					</VCol>
 
 					<VCol cols="2">
@@ -36,12 +36,16 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import {
 		ref, onMounted, watch 
 	} from "vue";
 	import { useRouter } from "vue-router";
 
+	import {
+		errorMessage,
+		searchCryptocurrencies,
+		searchCryptocurrenciesExternal,
+	} from "@/api";
 	import useAppStore from "@/stores/App";
 
 
@@ -63,42 +67,16 @@
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			const response = await authAxios.post(
-				"/cryptocurrency/search",
-				{
-					load: {
-						query: props.query
-					}
-				}
-			);
-
-			queryResult.value = response.data.cryptocurrencies;
+			// Logged in: pull matches from CoinGecko into the database first. Otherwise search what is stored.
+			queryResult.value = appStore.loggedIn ?
+				(await searchCryptocurrenciesExternal(String(props.query))).cryptocurrencies :
+				await searchCryptocurrencies(String(props.query));
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Search failed.");
 		}
 
 		loading.value = false;

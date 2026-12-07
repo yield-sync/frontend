@@ -24,16 +24,14 @@
 		</VTabs>
 
 		<VTabsWindow v-model="tab" class="bg-dark elevation-0 mx-auto mt-5" style="max-width: 600px;">
-			<VTabsWindowItem
-				v-for="i in 3"
-				:key="i"
-				:value="'tab-' + i"
-			>
-				<PortfolioReadAll v-show="tab == 'tab-1'"/>
-
-				<TradingViewWidgetNews v-show="tab == 'tab-2'"/>
-
-				<TradingViewWidgetHeatMap v-show="tab == 'tab-3'"/>
+			<VTabsWindowItem value="tab-1">
+				<PortfolioReadAll/>
+			</VTabsWindowItem>
+			<VTabsWindowItem value="tab-2">
+				<TradingViewWidgetNews/>
+			</VTabsWindowItem>
+			<VTabsWindowItem value="tab-3">
+				<TradingViewWidgetHeatMap/>
 			</VTabsWindowItem>
 		</VTabsWindow>
 	</VContainer>

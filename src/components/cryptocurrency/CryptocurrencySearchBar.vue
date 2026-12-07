@@ -6,7 +6,6 @@
 			@keydown.down.prevent="moveSelection(1)"
 			@keydown.up.prevent="moveSelection(-1)"
 			@keydown.enter.prevent="handleEnter"
-			@input="fetchSuggestions"
 			@update:modelValue="fetchSuggestions"
 			variant="outlined"
 			rounded="xl"
@@ -59,11 +58,7 @@
 		ref, onMounted, onBeforeUnmount 
 	} from "vue";
 	import { useRouter } from "vue-router";
-	import axios from "axios";
-
-	import useAppStore from "@/stores/App";
-
-	const appStore = useAppStore();
+	import { errorMessage, searchCryptocurrencies } from "@/api";
 
 	const router = useRouter();
 
@@ -78,25 +73,11 @@
 	const inputRef = ref(null);
 
 
-	const authAxios = axios.create({
-		baseURL: `${appStore.baseAPIURL}/api/cryptocurrency`,
-	});
+	// Suggestions open just below the 40px compact input
+	const inputHeight = 40;
 
-	authAxios.interceptors.request.use((config) => 
-	{
-		const token = localStorage.getItem("authToken");
-
-		if (token)
-		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
-
-		return config;
-	});
+	// Only the newest search may update the list (typing fires several requests)
+	let latestSearch = 0;
 
 	function hideSuggestions()
 	{
@@ -117,26 +98,39 @@
 	{
 		searchError.value = "";
 
-		if (!query.value?.length)
+		const q = (query.value ?? "").trim();
+
+		if (!q)
 		{
 			suggestions.value = [
 			];
+
 			return;
 		}
 
 		isListVisible.value = true;
 
+		const search = ++latestSearch;
+
 		try
 		{
-			const { data } = await authAxios.get(`/search/${query.value}`);
-			suggestions.value = data.cryptocurrencies;
+			const results = await searchCryptocurrencies(q);
+
+			if (search === latestSearch)
+			{
+				suggestions.value = results;
+			}
 		}
 		catch (err)
 		{
 			console.error("Error fetching suggestions:", err);
-			searchError.value = err?.response?.data?.message || "Something went wrong.";
-			suggestions.value = [
-			];
+
+			if (search === latestSearch)
+			{
+				searchError.value = errorMessage(err);
+				suggestions.value = [
+				];
+			}
 		}
 	}
 

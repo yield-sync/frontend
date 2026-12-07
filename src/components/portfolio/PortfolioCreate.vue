@@ -43,8 +43,7 @@
 
 <script setup>
 	import { ref } from "vue";
-	import axios from "axios";
-
+	import { createPortfolio as apiCreatePortfolio, errorMessage } from "@/api";
 	import useAppStore from "@/stores/App";
 
 	const appStore = useAppStore();
@@ -62,7 +61,7 @@
 		},
 		(value) =>
 		{
-			return value.length <= 100 || "Name must be under 100 characters";
+			return value.trim().length <= 255 || "Name must be 255 characters or fewer";
 		},
 	];
 
@@ -81,33 +80,9 @@
 
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			await authAxios.post("/create", {
-				load: {
-					name: portfolioName.value,
-				}
-			});
+			await apiCreatePortfolio(portfolioName.value);
 
 			await appStore.getPortfolios();
 
@@ -119,7 +94,7 @@
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data?.message || "Failed to create portfolio.";
+			requestError.value = errorMessage(error, "Failed to create portfolio.");
 		}
 		finally
 		{

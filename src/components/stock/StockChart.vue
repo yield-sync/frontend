@@ -29,10 +29,11 @@
 
 	<div class="px-4 py-4 border border-primary rounded-lg" style="height: 500px;">
 		<div v-if="loading" class="text-center">Loading Chart..</div>
-
+		<div v-else-if="candles.length === 0" class="text-center text-light">
+			No {{ selectedCandleInterval }} candles yet for this stock.
+		</div>
 		<div v-else style="height: 100%;">
 			<StockChartCandle v-if="chartType === 'candle'" :candles/>
-
 			<StockChartLine v-if="chartType === 'line'" :candles :selectedCandleInterval/>
 		</div>
 	</div>
@@ -42,13 +43,11 @@
 
 <script setup>
 	import "chartjs-adapter-date-fns";
-
-	import axios from "axios";
 	import { onMounted, ref } from "vue";
 
+	import { errorMessage, getCandles } from "@/api";
 	import StockChartLine from "./StockChartLine.vue";
 	import StockChartCandle from "./StockChartCandle.vue";
-	import useAppStore from "../../stores/App";
 	import useStockStore from "../../stores/Stock";
 	import useStockCandleStore from "../../stores/StockCandle";
 
@@ -57,19 +56,15 @@
 		"update:interval",
 	]);
 
-	const appStore = useAppStore();
 	const stockStore = useStockStore();
 	const stockCandleStore = useStockCandleStore();
 
 	const loading = ref(true);
-
 	const chartType = ref("line");
-
 	const selectedCandleInterval = ref("1m");
 	const candles = ref([
 	]);
 	const requestError = ref("");
-
 
 	const props = defineProps({
 		cik: [
@@ -77,150 +72,86 @@
 		]
 	});
 
+	/**
+	* Button label -> server timeframe (minutes) and how many candles to show
+	*/
+	const INTERVALS = {
+		"1m": { timeframe: 1, count: 360 },
+		"3m": { timeframe: 3, count: 120 },
+		"5m": { timeframe: 5, count: 160 },
+		"15m": { timeframe: 15, count: 160 },
+		"1h": { timeframe: 60, count: 300 },
+		"1d": { timeframe: 1440, count: 365 },
+	};
+
+
+	/**
+	* Server candles (oldest first) -> chart candles, newest first. The line chart, price and % change read index 0 as
+	* the latest candle.
+	*/
+	const convertCandles = (data) =>
+	{
+		return data.map(
+			({ open, close, high, low, end }) =>
+			{
+				if (open == null || close == null || high == null || low == null)
+				{
+					return null;
+				}
+
+				return {
+					x: new Date(end),
+					c: Number(close),
+					h: Number(high),
+					l: Number(low),
+					o: Number(open),
+				};
+			}
+		).filter(
+			(candle) =>
+			{
+				return candle !== null;
+			}
+		).reverse();
+	};
 
 	const changeCandleInterval = async (interval) =>
 	{
-		const convertCandles = function (data)
-		{
-			return data.map(
-				({ open, close, high, low, end }) =>
-				{
-					if (
-						open == null ||
-						close == null ||
-						high == null ||
-						low == null
-					)
-					{
-						// mark invalid rows
-						return null;
-					}
-
-					return {
-						x: new Date(end),
-						c: Number(close),
-						h: Number(high),
-						l: Number(low),
-						o: Number(open),
-					};
-				}
-			).filter(
-				// 🚀 only real candles go into the chart
-				(candle) =>
-				{
-					return candle !== null;
-				}
-			);
-		};
-
-		const getStockCandle = async () =>
-		{
-			const authAxios = axios.create({
-				baseURL: `${appStore.baseAPIURL}/api`,
-			});
-
-			authAxios.interceptors.request.use((config) =>
-			{
-				const token = localStorage.getItem("authToken");
-
-				if (token)
-				{
-					config.headers.authorization = `Bearer ${token}`;
-				}
-				else
-				{
-					delete config.headers.authorization;
-				}
-
-				return config;
-			});
-
-			try
-			{
-				const symbol = stockStore.stock[props.cik].symbol;
-
-				let relevantCandleCount;
-
-				let response;
-
-				switch (selectedCandleInterval.value)
-				{
-					case "1m":
-						relevantCandleCount = 360;
-
-						response = await authAxios.get(`/stock-candle-1m/read/${symbol}`);
-						break;
-
-					case "3m":
-						relevantCandleCount = 120;
-
-						response = await authAxios.get(`/stock-candle-3m/read/${symbol}`);
-						break;
-
-					case "5m":
-						relevantCandleCount = 160;
-
-						response = await authAxios.get(`/stock-candle-5m/read/${symbol}`);
-						break;
-
-					case "15m":
-						relevantCandleCount = 160;
-
-						response = await authAxios.get(`/stock-candle-15m/read/${symbol}`);
-						break;
-
-					case "1h":
-						relevantCandleCount = 300;
-
-						response = await authAxios.get(`/stock-candle-60m/read/${symbol}`);
-						break;
-
-					case "1d":
-						relevantCandleCount = 365;
-
-						response = await authAxios.get(`/stock-candle-1440m/read/${symbol}`);
-						break;
-
-					default:
-						break;
-				}
-
-				const foramttedcandles = convertCandles(response.data.candles);
-
-				candles.value = foramttedcandles.slice(0, relevantCandleCount);
-
-				stockCandleStore.addStockCandle(selectedCandleInterval.value, props.cik, candles.value);
-			}
-			catch (error)
-			{
-				requestError.value = error.response?.data.message || error.message;
-			}
-		};
+		const { timeframe, count } = INTERVALS[interval];
 
 		loading.value = true;
-
+		requestError.value = "";
 		selectedCandleInterval.value = interval;
 
 		emit("update:interval", interval);
 
-		await getStockCandle();
+		try
+		{
+			candles.value = convertCandles(await getCandles(props.cik, timeframe, count));
+
+			stockCandleStore.addStockCandle(interval, props.cik, candles.value);
+		}
+		catch (error)
+		{
+			candles.value = [
+			];
+
+			requestError.value = errorMessage(error, "Failed to load candles.");
+		}
 
 		loading.value = false;
 	};
 
 	onMounted(async () =>
 	{
-		loading.value = true;
-
 		if (!stockStore.stock[props.cik])
 		{
 			requestError.value = `Stock not found with cik "${props.cik}".`;
 			loading.value = false;
+
 			return;
 		}
 
 		await changeCandleInterval(selectedCandleInterval.value);
-
-		loading.value = false;
 	});
 </script>

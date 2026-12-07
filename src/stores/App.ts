@@ -1,11 +1,20 @@
-import axios from "axios";
 import { defineStore } from "pinia";
+
+import {
+	API_BASE_URL,
+	clearToken,
+	getSectors,
+	getToken,
+	listPortfolios,
+	onUnauthorized,
+} from "@/api";
+import type { Portfolio } from "@/api";
 
 
 type State = {
 	baseAPIURL: string,
 	loggedIn: boolean,
-	portfolios: any[],
+	portfolios: Portfolio[],
 	sectors: string[]
 }
 
@@ -14,6 +23,7 @@ type Getters = {
 
 type Actions = {
 	setLoggedIn(state: boolean): void,
+	logout(): void,
 	setSectors(): Promise<void>,
 	getPortfolios(): Promise<void>
 	init(): void,
@@ -26,10 +36,9 @@ export default defineStore<"App", State, Getters, Actions>(
 		state: () =>
 		{
 			return {
-				mode: import.meta.env.MODE,
-				baseAPIURL: import.meta.env.MODE === "development" ? "http://localhost:5000" : "",
+				baseAPIURL: API_BASE_URL,
 
-				loggedIn: (localStorage.getItem("authToken") && localStorage.getItem("authToken") != "") ? true : false,
+				loggedIn: !!getToken(),
 				portfolios: [
 				],
 				sectors: [
@@ -46,80 +55,40 @@ export default defineStore<"App", State, Getters, Actions>(
 				this.loggedIn = state;
 			},
 
+			logout()
+			{
+				clearToken();
+
+				this.loggedIn = false;
+				this.portfolios = [
+				];
+			},
+
 			async setSectors(): Promise<void>
 			{
-				const authAxios = axios.create({
-					baseURL: `${this.baseAPIURL}/api/sector`,
-				});
+				const sectors: string[] = await getSectors();
 
-				authAxios.interceptors.request.use((config) => 
-				{
-					const token = localStorage.getItem("authToken");
-
-					if (token)
-					{
-						config.headers.authorization = `Bearer ${token}`;
-					}
-					else
-					{
-						delete config.headers.authorization; // just in case
-					}
-
-					return config;
-				});
-
-				const response = await authAxios.get("/");
-
-				if (response.status !== 200)
-				{
-					throw new Error("Failed to fetch sectors");
-				}
-
-				if (!response.data)
-				{
-					throw new Error("Invalid response format for sectors");
-				}
-
-				if (!Array.isArray(response.data))
-				{
-					throw new Error("Sectors data is not an array");
-				}
-
-				if (response.data.length === 0)
+				if (!Array.isArray(sectors) || sectors.length === 0)
 				{
 					throw new Error("No sectors found");
 				}
 
-				this.sectors = response.data;
+				this.sectors = sectors;
 			},
 
 			async getPortfolios(): Promise<void>
 			{
-				const authAxios = axios.create({
-					baseURL: `${this.baseAPIURL}/api/portfolio`,
-				});
-
-				authAxios.interceptors.request.use((config) => 
-				{
-					const token = localStorage.getItem("authToken");
-					if (token) 
-					{
-						config.headers.authorization = `Bearer ${token}`;
-					}
-					else 
-					{
-						delete config.headers.authorization; // just in case
-					}
-					return config;
-				});
-
-				const response = await authAxios.get("/");
-
-				this.portfolios = response.data.portfolios;
+				this.portfolios = await listPortfolios();
 			},
 
 			async init()
 			{
+				// A request with an expired or invalid token logs the user out
+				onUnauthorized(() =>
+				{
+					this.logout();
+				});
+
 				try
 				{
 					await this.setSectors();

@@ -6,7 +6,7 @@
 	<div
 		v-if="portfolioAssets.length > 0"
 		v-for="(a, i) in portfolioAssets"
-		:key="a.portfolio_asset_id"
+		:key="a.id"
 		id="asset-row"
 		class="px-3 py-3 mb-3 rounded-xl border bg-dark"
 	>
@@ -14,7 +14,7 @@
 			<VCol id="symbol-name-secotor-industry" cols="3">
 				<h3 id="symbol-name-sector-industry" class="text-secondary">
 					<span class="text-primary">
-						[{{ a.symbol }}] {{ stringShortener(a.name, 35) }}
+						[{{ a.symbol ?? "—" }}] {{ stringShortener(a.name, 35) }}
 					</span>
 				</h3>
 
@@ -47,7 +47,9 @@
 				<h3 class="text-center text-light">Total Value</h3>
 
 				<VSheet color="dark-light" rounded="xl" class="mt-1">
-					<h3 class="text-center text-primary">$ {{ Number(a.balance * a.price) }}</h3>
+					<h3 class="text-center text-primary">
+						{{ positionValue(a) === null ? "N/A" : `$ ${positionValue(a).toFixed(2)}` }}
+					</h3>
 				</VSheet>
 			</VCol>
 
@@ -56,7 +58,7 @@
 
 				<VSheet color="dark-light" rounded="xl" class="mt-1">
 					<h3 class="text-center text-primary">
-						% {{ Math.round(Number(a.balance * a.price) / totalPortfolioValue * 1000) / 1000 * 100 }}
+						{{ actualPercent(a) === null ? "N/A" : `% ${actualPercent(a)}` }}
 					</h3>
 				</VSheet>
 			</VCol>
@@ -66,31 +68,31 @@
 
 				<VBtn
 					color="primary"
-					:variant="visibleAssetSettings.has(a.portfolio_asset_id) ? 'flat': 'outlined'"
+					:variant="visibleAssetSettings.has(a.id) ? 'flat': 'outlined'"
 					@click="() => {
-						if (visibleAssetSettings.has(a.portfolio_asset_id)) {
-							visibleAssetSettings.delete(a.portfolio_asset_id)
+						if (visibleAssetSettings.has(a.id)) {
+							visibleAssetSettings.delete(a.id)
 						} else {
-							visibleAssetSettings.add(a.portfolio_asset_id)
+							visibleAssetSettings.add(a.id)
 						}
 					}"
 					size="small"
 					rounded
 					class="w-100 mt-1"
 				>
-					{{ visibleAssetSettings.has(a.portfolio_asset_id) ? 'Hide' : 'Show' }}
+					{{ visibleAssetSettings.has(a.id) ? 'Hide' : 'Show' }}
 				</VBtn>
 			</VCol>
 		</VRow>
 
 		<VRow>
-			<VCol v-if="visibleAssetSettings.has(a.portfolio_asset_id)" id="assets-settings" cols="12">
+			<VCol v-if="visibleAssetSettings.has(a.id)" id="assets-settings" cols="12">
 				<VRow id="asset-target-&-ownership-delete">
 					<VCol cols="12" sm="3">
 						<VBtn
 							@click="() => {
 								confirmDeletePortfolioAsset = true;
-								assetToDeleteId = a.portfolio_asset_id
+								assetToDeleteId = a.id
 							}"
 							variant="outlined"
 							color="danger"
@@ -137,7 +139,7 @@
 
 					<VCol cols="12" sm="3">
 						<VBtn
-							@click="updatePorfolioAsset(a) && visibleAssetSettings.delete(a.portfolio_asset_id)"
+							@click="updatePorfolioAsset(a) && visibleAssetSettings.delete(a.id)"
 							variant="flat"
 							rounded="xl"
 							color="warning"
@@ -164,17 +166,22 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import { ref } from "vue";
 
+	import { deletePosition, errorMessage, updatePosition } from "@/api";
 	import useAppStore from "@/stores/App";
 	import ConfirmDialog from "../portfolio/ConfirmDialog.vue";
 
+
 	const props = defineProps({
+		portfolioId: [
+			String,
+			Number,
+		],
 		portfolioAssets: [
 			Object,
 		],
-		totalPortfolioValue: 0,
+		totalPortfolioValue: Number,
 	});
 
 	const emit = defineEmits([
@@ -185,15 +192,37 @@
 	const requestError = ref("");
 	const visibleAssetSettings = ref(new Set());
 
-	// Deleetion stuff
+	// Deletion stuff
 	const assetToDeleteId = ref(null);
 	const confirmDeletePortfolioAsset = ref(false);
 
 	const appStore = useAppStore();
 
+
 	const stringShortener = (string, max = 10) =>
 	{
+		if (!string) return "";
+
 		return string.length > max ? string.slice(0, max) + ".." : string;
+	};
+
+	/**
+	* balance * price, or null when the asset has no price (cryptocurrencies)
+	*/
+	const positionValue = (a) =>
+	{
+		if (a.price === null || a.price === undefined) return null;
+
+		return Number(a.balance) * Number(a.price);
+	};
+
+	const actualPercent = (a) =>
+	{
+		const value = positionValue(a);
+
+		if (value === null || !props.totalPortfolioValue) return null;
+
+		return Math.round(value / props.totalPortfolioValue * 10000) / 100;
 	};
 
 	const onConfirmDeletePortfolioAsset = async () =>
@@ -203,90 +232,50 @@
 		await deletePortfolioAsset(assetToDeleteId.value);
 
 		confirmDeletePortfolioAsset.value = false;
-		assetToDeleteId.value = null;
 
-		emit("assets-changed");
+		assetToDeleteId.value = null;
 	};
 
-	const deletePortfolioAsset = async (portfolio_asset_id) =>
+	const deletePortfolioAsset = async (positionId) =>
 	{
 		if (!appStore.loggedIn) return;
 
 		requestError.value = "";
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			await authAxios.delete(`/${portfolio_asset_id}`);
+			await deletePosition(props.portfolioId, positionId);
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to delete asset.");
 		}
 
 		emit("assets-changed");
 	};
 
-	const updatePorfolioAsset = async (portfolioAssets) =>
+	const updatePorfolioAsset = async (position) =>
 	{
 		if (!appStore.loggedIn) return;
 
 		requestError.value = "";
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			await authAxios.put(
-				`/update/${portfolioAssets.portfolio_asset_id}`,
+			await updatePosition(
+				props.portfolioId,
+				position.id,
 				{
-					load: {
-						balance: portfolioAssets.balance,
-						percent_allocation: portfolioAssets.percent_allocation,
-					}
+					balance: position.balance,
+					percent_allocation: position.percent_allocation,
 				}
 			);
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to update asset.");
+
+			return;
 		}
 
 		emit("assets-changed");

@@ -28,6 +28,7 @@
 	import { useRouter } from "vue-router";
 
 	import PortfolioCreate from "./PortfolioCreate.vue";
+	import { errorMessage } from "@/api";
 	import useAppStore from "@/stores/App";
 
 	const app = useAppStore();
@@ -45,7 +46,7 @@
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error);
 		}
 	});
 </script>

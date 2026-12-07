@@ -15,6 +15,7 @@
 			<VCol cols="4">
 				<VBtnToggle
 					v-model="addAssetType"
+					@update:modelValue="fetchSuggestions"
 					color="primary"
 					variant="outlined"
 					divided
@@ -23,14 +24,12 @@
 					class="w-100 mb-6 text-light"
 					border="light"
 				>
-					<VBtn @click="fetchSuggestions" class="w-50">Stock</VBtn>
-
-					<VBtn @click="fetchSuggestions" class="w-50">Crypto</VBtn>
+					<VBtn class="w-50">Stock</VBtn>
+					<VBtn class="w-50">Crypto</VBtn>
 				</VBtnToggle>
 
 				<VTextField
 					v-model="symbol"
-					@input="fetchSuggestions"
 					@update:modelValue="fetchSuggestions"
 					color="primary"
 					density="compact"
@@ -46,7 +45,7 @@
 					<VRow
 						v-if="queryResult.length > 0"
 						v-for="(a, i) in queryResult"
-						:key="a.cik"
+						:key="suggestionKey(a)"
 						class="w-100 cursor-pointer my-0"
 						:class="selectedSuggestionIndex === i ? 'bg-primary text-dark' : 'text-light'"
 						@click="selectedSuggestionIndex = i"
@@ -117,10 +116,16 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import { ref } from "vue";
 
+	import {
+		addPosition,
+		errorMessage,
+		searchCryptocurrencies,
+		searchStocks,
+	} from "@/api";
 	import useAppStore from "@/stores/App";
+
 
 	const props = defineProps({
 		id: [
@@ -149,18 +154,24 @@
 	]);
 	const selectedSuggestionIndex = ref(-1);
 
+	// Only the newest search may update the list (typing fires several requests)
+	let latestSearch = 0;
+
 	const appStore = useAppStore();
 
+
+	const suggestionKey = (a) =>
+	{
+		// Stock search returns one row per ticker, so a CIK can appear twice (BRK-A, BRK-B)
+		return addAssetType.value == 0 ? `${a.cik}-${a.symbol}` : a.id;
+	};
 
 	const clearSearch = () =>
 	{
 		symbol.value = "";
-
 		selectedSuggestionIndex.value = -1;
-
 		queryResult.value = [
 		];
-
 		balance.value = 0;
 	};
 
@@ -174,7 +185,7 @@
 	{
 		if (!appStore.loggedIn) return;
 
-		if (!selectedSuggestionIndex.value === -1)
+		if (selectedSuggestionIndex.value === -1)
 		{
 			requestError.value = "No selection made!";
 
@@ -182,43 +193,26 @@
 		}
 
 		requestError.value = "";
-
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-asset`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
+		loading.value = true;
 
 		try
 		{
-			const portfolioAssetIdentifier = addAssetType.value == 0 ? {
-				stock_cik: queryResult.value[selectedSuggestionIndex.value].cik,
+			const selected = queryResult.value[selectedSuggestionIndex.value];
+
+			const identifier = addAssetType.value == 0 ? {
+				cik: selected.cik,
 			} : {
-				cryptocurrency_id: queryResult.value[selectedSuggestionIndex.value].id,
+				coingecko_id: selected.id,
 			};
 
-			await authAxios.post("/create", {
-				load: {
-					...portfolioAssetIdentifier,
-					portfolio_id: props.id,
+			await addPosition(
+				props.id,
+				{
+					...identifier,
 					percent_allocation: percentAllocation.value,
 					balance: balance.value,
 				}
-			});
+			);
 
 			clearSearch();
 
@@ -226,73 +220,48 @@
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to add asset.");
+		}
+		finally
+		{
+			loading.value = false;
 		}
 	};
 
 	const fetchSuggestions = async () =>
 	{
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api`,
-
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		selectedSuggestionIndex.value = -1;
 
-		if (!symbol.value || symbol.value < 1)
+		const query = (symbol.value ?? "").trim();
+
+		if (!query)
 		{
 			queryResult.value = [
 			];
+
 			return;
 		}
 
+		const search = ++latestSearch;
+
 		try
 		{
-			let res;
+			const results = addAssetType.value == 0 ? await searchStocks(query) : await searchCryptocurrencies(query);
 
-			switch (addAssetType.value)
+			if (search === latestSearch)
 			{
-				case 0:
-					res = await authAxios.get(`/stock/search/${symbol.value}`);
-
-					queryResult.value = res.data.stocks;
-
-					break;
-
-				case 1:
-
-					res = await authAxios.get(`/cryptocurrency/search/${symbol.value}`);
-
-					queryResult.value = res.data.cryptocurrencies;
-
-					break;
-
-				default:
-
-					break;
+				queryResult.value = results;
 			}
 		}
 		catch (err)
 		{
 			console.error("Error fetching suggestions:", err);
-			queryResult.value = [
-			];
+
+			if (search === latestSearch)
+			{
+				queryResult.value = [
+				];
+			}
 		}
 	};
 </script>

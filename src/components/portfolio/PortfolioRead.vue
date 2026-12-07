@@ -55,27 +55,31 @@
 				</VRow>
 
 				<VTabsWindow v-model="tab" class="elevation-0 mx-auto">
-					<VTabsWindowItem v-for="i in 3" :key="i" :value="'tab-' + i">
-						<div v-show="tab == 'tab-1'">
+					<VTabsWindowItem value="tab-1">
+						<div>
 							<h2 class="text-center text-light">Set Sector Allocation</h2>
 
 							<PortfolioAllocationSectorReadAll
 								:portfolio_id="id"
 								:sectorAllocations="sectorAllocations"
+								@targets-changed="getPortfolio"
 							/>
 						</div>
-
-						<div v-show="tab == 'tab-2'">
+					</VTabsWindowItem>
+					<VTabsWindowItem value="tab-2">
+						<div>
 							<PortfolioAssetAddForm :id="id" @asset-added="getPortfolio"/>
 
 							<PortfolioAssetsRead
+								:portfolioId="id"
 								:portfolioAssets="portfolioAssets"
 								:totalPortfolioValue="totalPortfolioValue"
 								@assets-changed="getPortfolio"
 							/>
 						</div>
-
-						<div v-show="tab == 'tab-3'">
+					</VTabsWindowItem>
+					<VTabsWindowItem value="tab-3">
+						<div>
 							<!-- Placeholder for future chart implementation -->
 							<h3 class="text-center text-light">Chart will be implemented soon.</h3>
 						</div>
@@ -99,10 +103,15 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import { ref, onMounted } from "vue";
 	import { useRouter } from "vue-router";
 
+	import {
+		deletePortfolio as apiDeletePortfolio,
+		errorMessage,
+		getPortfolio as apiGetPortfolio,
+		renamePortfolio,
+	} from "@/api";
 	import useAppStore from "@/stores/App";
 	import PortfolioAllocationSectorReadAll from "../portfolio-allocation-sector/PortfolioAllocationSectorReadAll.vue";
 	import PortfolioAssetsRead from "../portfolio-asset/PortfolioAssetsRead.vue";
@@ -110,8 +119,8 @@
 	import PortfolioHeader from "./PortfolioHeader.vue";
 	import ConfirmDialog from "./ConfirmDialog.vue";
 
-	const router = useRouter();
 
+	const router = useRouter();
 	const appStore = useAppStore();
 
 	const props = defineProps({
@@ -132,22 +141,25 @@
 	const portfolio = ref();
 	const portfolioAssets = ref([
 	]);
-	const sectorAllocations = ref();
-
-
+	// { [sector]: actual % } built from the server's sector summary
+	const sectorAllocations = ref({
+	});
 	const totalPortfolioValue = ref(0);
 
 	// Deletion stuff
 	const confirmDeletePortfolio = ref(false);
 
 
+	/**
+	* Sum of balance * price. Cryptocurrency positions have no price yet and count as 0.
+	*/
 	const computePortfolioBalance = (assets) =>
 	{
 		let totalValue = 0;
 
 		for (let i = 0; i < assets.length; i++)
 		{
-			totalValue += assets[i].balance * assets[i].price;
+			totalValue += Number(assets[i].balance) * Number(assets[i].price ?? 0);
 		}
 
 		return totalValue;
@@ -156,6 +168,7 @@
 	const onConfirmDeletePortfolio = async () =>
 	{
 		confirmDeletePortfolio.value = false;
+
 		await deletePortfolio();
 	};
 
@@ -163,78 +176,46 @@
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio/`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
+		try
 		{
-			const token = localStorage.getItem("authToken");
+			const detail = await apiGetPortfolio(props.id);
 
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
-		const response = await authAxios.get(`/${props.id}`);
-
-		portfolio.value = response.data.portfolio;
-
-		portfolioAssets.value = response.data.portfolioAssets;
-		sectorAllocations.value = response.data.sectorAllocations;
-
-		totalPortfolioValue.value = computePortfolioBalance(portfolioAssets.value);
-
-		loading.value = false;
+			portfolio.value = detail.portfolio;
+			portfolioAssets.value = detail.positions;
+			sectorAllocations.value = Object.fromEntries(
+				detail.sectors.map((s) =>
+				{
+					return [
+						s.sector,
+						Number(s.actual_percent),
+					];
+				})
+			);
+			totalPortfolioValue.value = computePortfolioBalance(portfolioAssets.value);
+			requestError.value = "";
+		}
+		finally
+		{
+			loading.value = false;
+		}
 	};
 
 	const onPortfolioNameUpdate = async (newName) =>
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio/`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			await authAxios.post("/update", {
-				load: {
-					id: props.id,
-					name: newName,
-				}
-			});
+			await renamePortfolio(props.id, newName);
 
 			requestError.value = "";
 
 			await getPortfolio();
+			await appStore.getPortfolios();
 		}
-		catch (e)
+		catch (error)
 		{
-			console.error(e);
+			requestError.value = errorMessage(error, "Failed to rename portfolio.");
 		}
 		finally
 		{
@@ -248,42 +229,17 @@
 
 		requestError.value = "";
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio/`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			const response = await authAxios.delete(`/delete/${props.id}`);
+			await apiDeletePortfolio(props.id);
 
-			portfolio.value = response.data.portfolio;
-			portfolioAssets.value = response.data.portfolioAssets;
-
-			totalPortfolioValue.value = computePortfolioBalance(portfolioAssets.value);
-
-			requestError.value = "";
+			await appStore.getPortfolios();
 
 			router.push("/");
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to delete portfolio.");
 		}
 	};
 
@@ -297,7 +253,7 @@
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to load portfolio.");
 		}
 	});
 </script>

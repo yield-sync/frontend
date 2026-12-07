@@ -7,7 +7,6 @@
 			@keydown.down.prevent="moveSelection(1)"
 			@keydown.up.prevent="moveSelection(-1)"
 			@keydown.enter.prevent="handleEnter"
-			@input="fetchSuggestions"
 			@update:modelValue="fetchSuggestions"
 			variant="outlined"
 			rounded="xl"
@@ -35,7 +34,7 @@
 		>
 			<VRow
 				v-for="(a, i) in suggestions"
-				:key="a.cik"
+				:key="`${a.cik}-${a.symbol}`"
 				class="w-100 m-0 px-2 py-2"
 				no-gutters
 				:class="{
@@ -58,12 +57,12 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import {
 		ref, onMounted, onBeforeUnmount 
 	} from "vue";
 	import { useRouter } from "vue-router";
 
+	import { errorMessage, searchStocks } from "@/api";
 	import useAppStore from "@/stores/App";
 
 	const router = useRouter();
@@ -80,25 +79,11 @@
 	const inputRef = ref(null);
 
 
-	const authAxios = axios.create({
-		baseURL: `${appStore.baseAPIURL}/api/stock`,
-	});
+	// Suggestions open just below the 40px compact input
+	const inputHeight = 40;
 
-	authAxios.interceptors.request.use((config) => 
-	{
-		const token = localStorage.getItem("authToken");
-
-		if (token)
-		{
-			config.headers.authorization = `Bearer ${token}`;
-		}
-		else
-		{
-			delete config.headers.authorization; // just in case
-		}
-
-		return config;
-	});
+	// Only the newest search may update the list (typing fires several requests)
+	let latestSearch = 0;
 
 	function hideSuggestions()
 	{
@@ -124,25 +109,44 @@
 	{
 		searchError.value = "";
 
-		if (!query.value || query.value.length < 1)
+		const q = (query.value ?? "").trim();
+
+		if (!q)
 		{
 			suggestions.value = [
 			];
+
+			return;
+		}
+
+		if (!appStore.loggedIn)
+		{
+			searchError.value = "Log in to search stocks.";
+
 			return;
 		}
 
 		isListVisible.value = true;
 
+		const search = ++latestSearch;
+
 		try
 		{
-			const res = await authAxios.get(`/search/${query.value}`);
-			suggestions.value = res.data.stocks;
+			const results = await searchStocks(q);
+
+			if (search === latestSearch)
+			{
+				suggestions.value = results;
+			}
 		}
 		catch (error)
 		{
-			searchError.value = error?.response?.data?.message || "Failed to fetch suggestions.";
-			suggestions.value = [
-			];
+			if (search === latestSearch)
+			{
+				searchError.value = errorMessage(error, "Failed to fetch suggestions.");
+				suggestions.value = [
+				];
+			}
 		}
 	}
 
@@ -168,32 +172,16 @@
 
 		if (selectedIndex.value === -1)
 		{
-			if (suggestions.value.length > 0 && suggestions.value[0].symbol.toUpperCase() == query.value.toUpperCase())
+			// The server puts an exact ticker match first. Stocks are only added by the synchronizer, so an unknown
+			// ticker is not created here.
+			if (suggestions.value.length > 0)
 			{
 				navigateToStock(suggestions.value[0].cik);
+
 				return;
 			}
 
-			try
-			{
-				console.log(`Attempting to create stock with symbol "${query.value}" since nothing was found in DB..`);
-
-				const res = await authAxios.post("/create-by-symbol", {
-					load: {
-						symbol: query.value
-					},
-				});
-
-				if (res.status === 201)
-				{
-					navigateToStock(res.data.createdStock.cik);
-				}
-			}
-			catch (error)
-			{
-				console.error("Error creating stock by symbol:", error);
-				searchError.value = error?.response?.data?.message || "Creation failed.";
-			}
+			searchError.value = `No stock found for "${query.value.trim().toUpperCase()}".`;
 		}
 		else
 		{

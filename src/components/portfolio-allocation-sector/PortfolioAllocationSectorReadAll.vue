@@ -22,10 +22,7 @@
 				<VCol cols="4">
 					<VTextField
 						v-model="addSectorAllocation"
-						@blur="() => {
-							if (addSectorAllocation < 0) addSectorAllocation = 0;
-							if (addSectorAllocation > 100) addSectorAllocation = 100;
-						}"
+						@blur="addSectorAllocation = clampPercent(addSectorAllocation)"
 						rounded="xl"
 						label="Target %"
 						variant="outlined"
@@ -81,7 +78,7 @@
 				</VCol>
 			</VRow>
 
-			<VRow v-for="sector, i in sectors" class="mx-auto">
+			<VRow v-for="sector, i in sectors" :key="sector.sector" class="mx-auto">
 				<VCol cols="4">
 					<h3 class="text-light text-uppercase">{{ sector.sector }}</h3>
 				</VCol>
@@ -89,10 +86,7 @@
 				<VCol cols="2">
 					<VTextField
 						v-model="sectors[i].percent_allocation"
-						@blur="() => {
-							if (sectors.percent_allocation < 0) sectors.percent_allocation = 0;
-							if (sectors.percent_allocation > 100) sectors.percent_allocation = 100;
-						}"
+						@blur="sectors[i].percent_allocation = clampPercent(sectors[i].percent_allocation)"
 						label="Target %"
 						variant="outlined"
 						color="light"
@@ -110,12 +104,12 @@
 					<h2
 						:class="
 							difference(
-								props.sectorAllocations[sector.sector],
+								actualPercent(sector.sector),
 								sectors[i].percent_allocation
 							) == 0 ? 'text-light' : 'text-error'
 						"
 					>
-						{{ Number(props.sectorAllocations[sector.sector]) }}%
+						{{ actualPercent(sector.sector) }}%
 					</h2>
 				</VCol>
 
@@ -123,12 +117,12 @@
 					<h2
 						:class="
 							difference(
-								props.sectorAllocations[sector.sector],
+								actualPercent(sector.sector),
 								sectors[i].percent_allocation
 							) == 0 ? 'text-light' : 'text-error'
 						"
 					>
-						{{ difference(props.sectorAllocations[sector.sector], sectors[i].percent_allocation) }}%
+						{{ difference(actualPercent(sector.sector), sectors[i].percent_allocation) }}%
 					</h2>
 				</VCol>
 
@@ -141,6 +135,15 @@
 					>
 						Update
 					</VBtn>
+					<VBtn
+						@click="removePortfolioAllocationSector(sector)"
+						variant="outlined"
+						color="error"
+						size="small"
+						class="w-100 mt-1 rounded-xl"
+					>
+						Remove
+					</VBtn>
 				</VCol>
 			</VRow>
 		</VCol>
@@ -152,9 +155,14 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import { ref, onMounted } from "vue";
 
+	import {
+		deleteSectorAllocation,
+		errorMessage,
+		listSectorAllocations,
+		setSectorAllocation,
+	} from "@/api";
 	import useAppStore from "@/stores/App";
 
 
@@ -165,14 +173,25 @@
 			String,
 			Number,
 		],
+		// { [sector]: actual % } from the portfolio detail
 		sectorAllocations: {
-		}
+			type: Object,
+			default: () =>
+			{
+				return {
+				};
+			},
+		},
 	});
+
+	const emit = defineEmits([
+		"targets-changed",
+	]);
 
 	// UI
 	const loading = ref(false);
 	const requestError = ref("");
-
+	// Targets: [{ sector, percent_allocation }]
 	const sectors = ref([
 	]);
 
@@ -181,85 +200,66 @@
 	const addSectorAllocation = ref(0);
 
 
-	const createPortfolioAllocationSector = async () =>
+	const clampPercent = (value) =>
 	{
-		if (!appStore.loggedIn) return;
+		const n = Number(value);
 
-		requestError.value = "";
+		if (Number.isNaN(n) || n < 0) return 0;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
-		});
+		return n > 100 ? 100 : n;
+	};
 
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
-		try
-		{
-			await authAxios.post("/create", {
-				load: {
-					portfolio_id: props.portfolio_id,
-					percent_allocation: addSectorAllocation.value,
-					sector: selectedSector.value,
-				}
-			});
-
-			await getPortfolioAllocationSectors();
-		}
-		catch (error)
-		{
-			requestError.value = error.response?.data.message || error.message;
-		}
+	const actualPercent = (sector) =>
+	{
+		return Number(props.sectorAllocations?.[sector] ?? 0);
 	};
 
 	const difference = (actual, target) =>
 	{
 		if (actual === undefined || target === undefined) return 0;
-		return Math.round((target - actual) * 100) / 100;
+
+		return Math.round((Number(target) - Number(actual)) * 100) / 100;
 	};
 
 	const getPortfolioAllocationSectors = async () =>
 	{
 		loading.value = true;
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
+		try
 		{
-			const token = localStorage.getItem("authToken");
+			sectors.value = await listSectorAllocations(props.portfolio_id);
+		}
+		finally
+		{
+			loading.value = false;
+		}
+	};
 
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
+	const createPortfolioAllocationSector = async () =>
+	{
+		if (!appStore.loggedIn) return;
 
-			return config;
-		});
+		requestError.value = "";
 
-		const response = await authAxios.get(`/${props.portfolio_id}`);
+		if (!selectedSector.value)
+		{
+			requestError.value = "Select a sector first.";
 
-		sectors.value = response.data.portfolio_allocation_sector;
+			return;
+		}
 
-		loading.value = false;
+		try
+		{
+			await setSectorAllocation(props.portfolio_id, selectedSector.value, addSectorAllocation.value);
+
+			await getPortfolioAllocationSectors();
+
+			emit("targets-changed");
+		}
+		catch (error)
+		{
+			requestError.value = errorMessage(error, "Failed to add sector target.");
+		}
 	};
 
 	const updatePortfolioAllocationSector = async (sector) =>
@@ -268,39 +268,37 @@
 
 		requestError.value = "";
 
-		const authAxios = axios.create({
-			baseURL: `${appStore.baseAPIURL}/api/portfolio-allocation-sector/`,
-		});
-
-		authAxios.interceptors.request.use((config) => 
-		{
-			const token = localStorage.getItem("authToken");
-
-			if (token)
-			{
-				config.headers.authorization = `Bearer ${token}`;
-			}
-			else
-			{
-				delete config.headers.authorization; // just in case
-			}
-
-			return config;
-		});
-
 		try
 		{
-			await authAxios.put(`/update/${sector.portfolio_id}`, {
-				load: {
-					percent_allocation: sector.percent_allocation
-				}
-			});
+			await setSectorAllocation(props.portfolio_id, sector.sector, sector.percent_allocation);
 
 			await getPortfolioAllocationSectors();
+
+			emit("targets-changed");
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to update sector target.");
+		}
+	};
+
+	const removePortfolioAllocationSector = async (sector) =>
+	{
+		if (!appStore.loggedIn) return;
+
+		requestError.value = "";
+
+		try
+		{
+			await deleteSectorAllocation(props.portfolio_id, sector.sector);
+
+			await getPortfolioAllocationSectors();
+
+			emit("targets-changed");
+		}
+		catch (error)
+		{
+			requestError.value = errorMessage(error, "Failed to remove sector target.");
 		}
 	};
 
@@ -314,7 +312,7 @@
 		}
 		catch (error)
 		{
-			requestError.value = error.response?.data.message || error.message;
+			requestError.value = errorMessage(error, "Failed to load sector targets.");
 		}
 	});
 </script>

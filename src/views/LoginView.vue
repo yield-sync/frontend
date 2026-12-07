@@ -70,10 +70,10 @@
 </template>
 
 <script setup>
-	import axios from "axios";
 	import { ref } from "vue";
 	import { useRouter } from "vue-router";
 
+	import { errorMessage, login, setToken } from "@/api";
 	import useAppStore from "@/stores/App";
 
 	const appStore = useAppStore();
@@ -94,18 +94,13 @@
 
 		try
 		{
-			const response = await axios.post(`${appStore.baseAPIURL}/api/user/login`, {
-				load: {
-					email: email.value,
-					password: password.value,
-				}
-			});
+			const { token } = await login(email.value, password.value);
 
 			loginError.value = "";
 
 			loginMessage.value = "Success!";
 
-			localStorage.setItem("authToken",  response.data.token);
+			setToken(token);
 
 			appStore.setLoggedIn(true);
 
@@ -118,7 +113,7 @@
 		}
 		catch (error)
 		{
-			loginError.value = error.response?.data || error.message;
+			loginError.value = errorMessage(error, "Login failed.");
 		}
 		finally
 		{
