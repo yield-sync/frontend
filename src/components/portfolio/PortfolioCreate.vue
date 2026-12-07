@@ -1,44 +1,30 @@
 <template>
-	<VSheet v-if="appStore.loggedIn" class="text-center" color="dark">
-		<VForm @submit.prevent="createPortfolio" validate-on="submit lazy" ref="formRef">
-			<VRow>
-				<VCol cols="12">
-					<h3 class="text-light">Create Portfolio</h3>
-				</VCol>
+	<div v-if="appStore.loggedIn">
+		<VForm @submit.prevent="createPortfolio" validate-on="submit lazy" ref="formRef" class="create">
+			<VTextField
+				v-model="portfolioName"
+				:rules="rules"
+				label="New portfolio name"
+				hide-details="auto"
+				class="create__field"
+			/>
 
-				<VCol cols="8">
-					<VTextField
-						v-model="portfolioName"
-						:rules="rules"
-						rounded="xl"
-						variant="outlined"
-						color="success"
-						label="Portfolio Name"
-					/>
-				</VCol>
-
-				<VCol cols="4">
-					<VBtn
-						:loading="loading"
-						rounded="xl"
-						color="success"
-						variant="flat"
-						type="submit"
-						elevation="0"
-						class="w-100"
-						style="height: 56px;"
-					>
-						Create
-					</VBtn>
-				</VCol>
-			</VRow>
+			<VBtn
+				:loading="loading"
+				color="primary"
+				variant="flat"
+				type="submit"
+				size="large"
+				class="create__btn"
+				prepend-icon="mdi-plus"
+			>
+				Create portfolio
+			</VBtn>
 		</VForm>
-	</VSheet>
 
-	<h3 class="text-center text-error">{{ requestError }}</h3>
-
-	<h3 class="text-center text-success" v-if="successMessage">{{ successMessage }}</h3>
-
+		<p v-if="requestError" class="hud-alert mt-3" role="alert">{{ requestError }}</p>
+		<p v-if="successMessage" class="hud-alert hud-alert--ok mt-3" role="status">{{ successMessage }}</p>
+	</div>
 </template>
 
 <script setup>
@@ -86,7 +72,7 @@
 
 			await appStore.getPortfolios();
 
-			successMessage.value = "Portfolio created successfully!";
+			successMessage.value = "Portfolio created.";
 			portfolioName.value = "";
 
 			// TODO: Force the portfolio list to update in the portfolio "All" component. The data should be centralized
@@ -102,3 +88,26 @@
 		}
 	};
 </script>
+
+<style scoped lang="scss">
+	.create {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+	}
+
+	.create__field {
+		flex: 1;
+	}
+
+	.create__btn {
+		height: 48px !important;
+	}
+
+	@media (max-width: 560px) {
+		.create {
+			flex-direction: column;
+			align-items: stretch;
+		}
+	}
+</style>

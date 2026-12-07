@@ -7,27 +7,33 @@ import { aliases, mdi } from "vuetify/iconsets/mdi";
 import { createVuetify } from "vuetify";
 
 
-// This changes the colors of the components
+/**
+* Yield Sync "chart room" palette: sea-navy hull, lavender signal (from the harpoon logo), sonar cyan for live data.
+* Keep in sync with src/styles/variables.scss.
+*/
 export const colors = {
-	primary: "rgb(255, 255, 255)",
-	secondary: "rgba(62, 51, 82, 1)",
+	primary: "#A27BFF",
+	secondary: "#4FE3E0",
 
-	background: "rgb(245, 245, 250)",
-	surface: "rgb(255, 255, 255)",
+	background: "#08101F",
+	surface: "#0E1A30",
+	"surface-variant": "#13223D",
+	"on-surface-variant": "#E6ECF8",
 
-	danger: "rgb(255, 82, 82)",
+	danger: "#FF5C8A",
 
-	error: "rgb(200, 40, 40)",
-	info: "rgb(33, 150, 243)",
-	success: "rgb(11, 175, 16)",
-	warning: "rgb(251, 140, 0)",
+	error: "#FF5C8A",
+	info: "#4FE3E0",
+	success: "#36E3A1",
+	warning: "#FFB547",
 
-	light: "rgb(255, 255, 255)",
-	dark: "rgb(6, 4, 39)",
-	"dark-light": "rgb(18, 16, 49)",
+	// Legacy names still used in a few templates
+	light: "#E6ECF8",
+	dark: "#08101F",
+	"dark-light": "#0E1A30",
 
-	bull: "#30cc5a",
-	bear: "#f63538",
+	bull: "#36E3A1",
+	bear: "#FF5C8A",
 };
 
 
@@ -37,12 +43,45 @@ export default createVuetify({
 	directives,
 
 	theme: {
-		defaultTheme: "myCustomTheme",
+		defaultTheme: "chartRoom",
 		themes: {
-			myCustomTheme: {
-				dark: false,
-				colors
+			chartRoom: {
+				dark: true,
+				colors,
+				variables: {
+					"border-color": "#1E2E4D",
+					"border-opacity": 1,
+					"high-emphasis-opacity": 1,
+					"medium-emphasis-opacity": 0.72,
+					"disabled-opacity": 0.4,
+				},
 			},
+		},
+	},
+
+	defaults: {
+		VTextField: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+			rounded: 0,
+		},
+		VSelect: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+			rounded: 0,
+		},
+		VBtn: {
+			rounded: 0,
+			elevation: 0,
+		},
+		VCard: {
+			elevation: 0,
+			rounded: 0,
+		},
+		VMenu: {
+			contentClass: "hud-menu",
 		},
 	},
 

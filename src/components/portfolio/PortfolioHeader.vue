@@ -1,38 +1,41 @@
 <template>
-	<VRow v-if="!updatePortfolioToggle">
-		<VCol cols="10">
-			<h1 class="text-primary">{{ portfolio.name }}</h1>
-		</VCol>
+	<header class="head">
+		<template v-if="!updatePortfolioToggle">
+			<h1 class="head__name">{{ portfolio.name }}</h1>
 
-		<VCol cols="2" class="d-flex justify-end">
-			<VMenu location="bottom right">
+			<VMenu location="bottom end">
 				<template #activator="{ props }">
-					<VBtn icon="mdi-dots-vertical" v-bind="props" variant="text" color="light"/>
+					<VBtn
+						icon="mdi-dots-horizontal"
+						v-bind="props"
+						variant="text"
+						size="small"
+						aria-label="Portfolio options"
+					/>
 				</template>
 
-				<VList bg-color="dark">
-					<VListItem @click="updatePortfolioToggle = !updatePortfolioToggle">
-						<VListItemTitle>Update Name</VListItemTitle>
+				<VList density="compact" min-width="180">
+					<VListItem prepend-icon="mdi-pencil-outline" @click="updatePortfolioToggle = true">
+						<VListItemTitle>Rename</VListItemTitle>
 					</VListItem>
-
-					<VListItem @click="$emit('confirm-delete')">
-						<VListItemTitle class="text-error">Delete</VListItemTitle>
+					<VListItem prepend-icon="mdi-trash-can-outline" base-color="error" @click="$emit('confirm-delete')">
+						<VListItemTitle>Delete portfolio</VListItemTitle>
 					</VListItem>
 				</VList>
 			</VMenu>
-		</VCol>
-	</VRow>
+		</template>
 
-	<PortfolioUpdateName
-		v-else
-		:id="id"
-		:name="portfolio.name"
-		:rules="[]"
-		:loading="loading"
-		class="mb-3"
-		@submit="$emit('update-name', $event)"
-		@cancel="updatePortfolioToggle = false"
-	/>
+		<PortfolioUpdateName
+			v-else
+			:id="String(id)"
+			:name="portfolio.name"
+			:rules="[]"
+			:loading="loading"
+			class="head__rename"
+			@submit="onSubmit"
+			@cancel="updatePortfolioToggle = false"
+		/>
+	</header>
 </template>
 
 <script setup lang="ts">
@@ -40,16 +43,44 @@
 
 	import PortfolioUpdateName from "./PortfolioUpdateName.vue";
 
+
 	defineProps<{
 		id: string | number;
 		portfolio: { name: string };
 		loading: boolean;
 	}>();
 
-	defineEmits([
+	const emit = defineEmits([
 		"confirm-delete",
 		"update-name",
 	]);
 
 	const updatePortfolioToggle = ref(false);
+
+	const onSubmit = (name: string) =>
+	{
+		emit("update-name", name);
+
+		updatePortfolioToggle.value = false;
+	};
 </script>
+
+<style scoped lang="scss">
+	.head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 56px;
+	}
+
+	.head__name {
+		font-size: 2.25rem;
+		font-weight: 600;
+		margin: 0;
+	}
+
+	.head__rename {
+		flex: 1;
+		max-width: 560px;
+	}
+</style>

@@ -1,5 +1,5 @@
 <template>
-	<div class="position-relative" ref="wrapperRef">
+	<div class="search-box" ref="wrapperRef">
 		<VTextField
 			v-model="query"
 			@keydown.esc.prevent="isListVisible = false"
@@ -7,48 +7,38 @@
 			@keydown.up.prevent="moveSelection(-1)"
 			@keydown.enter.prevent="handleEnter"
 			@update:modelValue="fetchSuggestions"
-			variant="outlined"
-			rounded="xl"
-			label="Crypto Symbol"
-			append-inner-icon="mdi-magnify"
+			placeholder="Search crypto, Enter to search CoinGecko"
+			aria-label="Search crypto"
+			prepend-inner-icon="mdi-magnify"
 			ref="inputRef"
-			class="text-light"
+			hide-details
 			density="compact"
-			hide-details="true"
+			autocomplete="off"
+			spellcheck="false"
 		/>
 
-		<h6 v-if="searchError" class="text-center text-danger">{{ searchError }}</h6>
+		<div v-if="searchError && isListVisible" class="search-box__list search-box__empty">{{ searchError }}</div>
 
 		<div
-			v-if="suggestions.length && isListVisible"
-			class="position-absolute w-100 mt-3 bg-dark-light rounded text-light elevation-5"
-			:style="{
-				zIndex: 10,
-				maxHeight: '200px',
-				overflowY: 'auto',
-				top: `${inputHeight}px`
-			}"
+			v-else-if="suggestions.length && isListVisible"
+			class="search-box__list"
+			role="listbox"
 		>
-			<VRow
+			<div
 				v-for="(item, index) in suggestions"
 				:key="item.id"
-				class="w-100 m-0 px-2 py-2"
-				no-gutters
-				:class="{
-					'bg-secondary text-light': index === selectedIndex || index === hoveredIndex
-				}"
+				class="search-box__row"
+				role="option"
+				:aria-selected="index === selectedIndex"
+				:class="{ 'is-active': index === selectedIndex || index === hoveredIndex }"
 				@mouseenter="hoveredIndex = index"
 				@mouseleave="hoveredIndex = null"
 				@mousedown.prevent="navigateTo(`/cryptocurrency/${item.id}`)"
 			>
-				<VCol cols="2" sm="2" md="3">
-					<span class="text-primary">{{ item.symbol }}</span>
-				</VCol>
-
-				<VCol cols="10" sm="10" md="9">
-					{{ item.name }}
-				</VCol>
-			</VRow>
+				<span class="hud-ticker search-box__ticker">{{ item.symbol.toUpperCase() }}</span>
+				<span class="search-box__name">{{ item.name }}</span>
+				<span class="search-box__meta hud-muted">{{ item.id }}</span>
+			</div>
 		</div>
 	</div>
 </template>
@@ -72,9 +62,6 @@
 	const isListVisible = ref(true);
 	const inputRef = ref(null);
 
-
-	// Suggestions open just below the 40px compact input
-	const inputHeight = 40;
 
 	// Only the newest search may update the list (typing fires several requests)
 	let latestSearch = 0;

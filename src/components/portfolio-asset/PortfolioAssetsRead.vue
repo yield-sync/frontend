@@ -1,172 +1,133 @@
 <template>
-	<h3 v-if="requestError" class="text-center text-error">{{ requestError }}</h3>
+	<section>
+		<p v-if="requestError" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
 
-	<h3 v-if="portfolioAssets.length == 0" class="py-12 text-center text-light">No assets in portfolio</h3>
+		<div v-if="portfolioAssets.length === 0" class="hud-panel empty">
+			<h3 class="hud-section-title">No holdings yet</h3>
+			<p class="hud-muted mb-0">Add a stock or crypto above. Each holding gets a target share of the portfolio.</p>
+		</div>
 
-	<div
-		v-if="portfolioAssets.length > 0"
-		v-for="(a, i) in portfolioAssets"
-		:key="a.id"
-		id="asset-row"
-		class="px-3 py-3 mb-3 rounded-xl border bg-dark"
-	>
-		<VRow id="asset-info">
-			<VCol id="symbol-name-secotor-industry" cols="3">
-				<h3 id="symbol-name-sector-industry" class="text-secondary">
-					<span class="text-primary">
-						[{{ a.symbol ?? "—" }}] {{ stringShortener(a.name, 35) }}
-					</span>
-				</h3>
+		<div v-else class="table-wrap">
+			<table class="hud-table holdings">
+				<thead>
+					<tr>
+						<th>Asset</th>
+						<th>Sector</th>
+						<th class="num">Target</th>
+						<th class="num">Balance</th>
+						<th class="num">Price</th>
+						<th class="num">Value</th>
+						<th class="num" title="Share of total value">Share of value</th>
+						<th><span class="sr-only">Actions</span></th>
+					</tr>
+				</thead>
 
-				<h6 id="symbol-name-sector-industry" class="text-light">
-					{{ stringShortener(`${a.sector} - ${a.industry}`, 100) }}
-				</h6>
+				<tbody>
+					<template v-for="a in portfolioAssets" :key="a.id">
+						<tr :class="{ 'is-editing': editingId === a.id }">
+							<td>
+								<RouterLink
+									v-if="a.cik"
+									:to="`/stock/${a.cik}`"
+									class="asset"
+								>
+									<span class="hud-ticker">{{ a.symbol ?? "—" }}</span>
+									<span class="asset__name">{{ a.name }}</span>
+								</RouterLink>
+								<RouterLink
+									v-else
+									:to="`/cryptocurrency/${a.coingecko_id}`"
+									class="asset"
+								>
+									<span class="hud-ticker">{{ (a.symbol ?? "—").toUpperCase() }}</span>
+									<span class="asset__name">{{ a.name }}</span>
+								</RouterLink>
+							</td>
+							<td>
+								<span>{{ a.effective_sector }}</span>
+								<span v-if="a.sector_override" class="override" title="Sector override">override</span>
+							</td>
+							<td class="num hud-num target">{{ pct(a.percent_allocation) }}</td>
+							<td class="num hud-num">{{ Number(a.balance).toLocaleString(undefined, { maximumFractionDigits: 8 }) }}</td>
+							<td class="num hud-num">{{ a.price === null ? "—" : money(a.price) }}</td>
+							<td class="num hud-num">{{ positionValue(a) === null ? "—" : money(positionValue(a)) }}</td>
+							<td class="num hud-num actual">{{ actualPercent(a) === null ? "—" : pct(actualPercent(a)) }}</td>
+							<td class="actions">
+								<VBtn
+									:icon="editingId === a.id ? 'mdi-chevron-up' : 'mdi-pencil-outline'"
+									size="small"
+									variant="text"
+									:aria-label="`Edit ${a.symbol ?? a.name}`"
+									:aria-expanded="editingId === a.id"
+									@click="toggleEdit(a)"
+								/>
+							</td>
+						</tr>
 
-				<h6 v-if="a.sector_override" id="symbol-name-sector-industry" class="text-warning">
-					Sector Override: {{ stringShortener(a.sector_override, 100) }}
-				</h6>
-			</VCol>
+						<tr v-if="editingId === a.id" class="edit-row">
+							<td colspan="8">
+								<form class="edit" @submit.prevent="updatePorfolioAsset(a)" novalidate>
+									<VTextField
+										v-model="draft.percent_allocation"
+										label="Target"
+										suffix="%"
+										type="number"
+										step="any"
+										density="compact"
+										hide-details
+										class="edit__field"
+									/>
+									<VTextField
+										v-model="draft.balance"
+										label="Balance"
+										type="number"
+										step="any"
+										density="compact"
+										hide-details
+										class="edit__field"
+									/>
 
-			<VCol id="asset-percent" cols="2">
-				<h3 class="text-center text-light">Target %</h3>
+									<VBtn type="submit" color="primary" variant="flat">Save</VBtn>
+									<VBtn variant="text" @click="editingId = null">Cancel</VBtn>
 
-				<VSheet color="dark-light" rounded="xl" class="mt-1">
-					<h3 class="text-center text-primary">% {{ Number(a.percent_allocation) }}</h3>
-				</VSheet>
-			</VCol>
+									<VBtn
+										variant="text"
+										color="error"
+										prepend-icon="mdi-trash-can-outline"
+										class="edit__delete"
+										@click="() => {
+											confirmDeletePortfolioAsset = true;
+											assetToDeleteId = a.id
+										}"
+									>
+										Remove holding
+									</VBtn>
+								</form>
+							</td>
+						</tr>
+					</template>
+				</tbody>
+			</table>
+		</div>
 
-			<VCol id="asset-price" cols="2">
-				<h3 class="text-center text-light">Balance</h3>
-
-				<VSheet color="dark-light" rounded="xl" class="mt-1">
-					<h3 class="text-center text-primary">{{ Number(a.balance) }}</h3>
-				</VSheet>
-			</VCol>
-
-			<VCol id="asset-price" cols="2">
-				<h3 class="text-center text-light">Total Value</h3>
-
-				<VSheet color="dark-light" rounded="xl" class="mt-1">
-					<h3 class="text-center text-primary">
-						{{ positionValue(a) === null ? "N/A" : `$ ${positionValue(a).toFixed(2)}` }}
-					</h3>
-				</VSheet>
-			</VCol>
-
-			<VCol id="asset-percent" cols="2">
-				<h3 class="text-center text-light">Actual %</h3>
-
-				<VSheet color="dark-light" rounded="xl" class="mt-1">
-					<h3 class="text-center text-primary">
-						{{ actualPercent(a) === null ? "N/A" : `% ${actualPercent(a)}` }}
-					</h3>
-				</VSheet>
-			</VCol>
-
-			<VCol id="asset-percent" cols="1">
-				<h3 class="text-center text-light">Settings</h3>
-
-				<VBtn
-					color="primary"
-					:variant="visibleAssetSettings.has(a.id) ? 'flat': 'outlined'"
-					@click="() => {
-						if (visibleAssetSettings.has(a.id)) {
-							visibleAssetSettings.delete(a.id)
-						} else {
-							visibleAssetSettings.add(a.id)
-						}
-					}"
-					size="small"
-					rounded
-					class="w-100 mt-1"
-				>
-					{{ visibleAssetSettings.has(a.id) ? 'Hide' : 'Show' }}
-				</VBtn>
-			</VCol>
-		</VRow>
-
-		<VRow>
-			<VCol v-if="visibleAssetSettings.has(a.id)" id="assets-settings" cols="12">
-				<VRow id="asset-target-&-ownership-delete">
-					<VCol cols="12" sm="3">
-						<VBtn
-							@click="() => {
-								confirmDeletePortfolioAsset = true;
-								assetToDeleteId = a.id
-							}"
-							variant="outlined"
-							color="danger"
-							rounded="xl"
-							class="w-100"
-						>
-							✖ Delete
-						</VBtn>
-					</VCol>
-
-					<VCol cols="12" sm="3">
-						<VTextField
-							v-model="a.percent_allocation"
-							@blur="() => {
-								if (a.percent_allocation < 0) a.percent_allocation = 0;
-								if (a.percent_allocation > 100) a.percent_allocation = 100;
-							}"
-							rounded="xl"
-							label="Target %"
-							variant="outlined"
-							color="light"
-							class="text-light"
-							type="number"
-							density="compact"
-						>
-							<template #prepend-inner>
-								%
-							</template>
-						</VTextField>
-					</VCol>
-
-					<VCol cols="12" sm="3">
-						<VTextField
-							v-model="a.balance"
-							rounded="xl"
-							variant="outlined"
-							label="Balance"
-							color="light"
-							class="text-light"
-							type="number"
-							density="compact"
-						/>
-					</VCol>
-
-					<VCol cols="12" sm="3">
-						<VBtn
-							@click="updatePorfolioAsset(a) && visibleAssetSettings.delete(a.id)"
-							variant="flat"
-							rounded="xl"
-							color="warning"
-							class="w-100"
-						>
-							Update
-						</VBtn>
-					</VCol>
-				</VRow>
-			</VCol>
-		</VRow>
-	</div>
+		<p v-if="hasUnpriced" class="hud-muted note">
+			Holdings without a price are left out of the total value and the actual share.
+		</p>
+	</section>
 
 	<ConfirmDialog
 		v-model="confirmDeletePortfolioAsset"
-		title="Delete Asset?"
-		message="This asset will be removed from the portfolio."
-		confirm-text="Yes, Delete"
-		max-width="400"
-		color="dark"
+		title="Remove this holding?"
+		message="It is removed from the portfolio. You can add it again later."
+		confirm-text="Remove holding"
+		max-width="420"
 		@confirm="onConfirmDeletePortfolioAsset"
 		@cancel="confirmDeletePortfolioAsset = false"
 	/>
 </template>
 
 <script setup>
-	import { ref } from "vue";
+	import { computed, ref } from "vue";
 
 	import { deletePosition, errorMessage, updatePosition } from "@/api";
 	import useAppStore from "@/stores/App";
@@ -190,7 +151,8 @@
 
 	// UI
 	const requestError = ref("");
-	const visibleAssetSettings = ref(new Set());
+	const editingId = ref(null);
+	const draft = ref({ percent_allocation: 0, balance: 0 });
 
 	// Deletion stuff
 	const assetToDeleteId = ref(null);
@@ -199,11 +161,14 @@
 	const appStore = useAppStore();
 
 
-	const stringShortener = (string, max = 10) =>
+	const money = (n) =>
 	{
-		if (!string) return "";
+		return Number(n).toLocaleString(undefined, { style: "currency", currency: "USD" });
+	};
 
-		return string.length > max ? string.slice(0, max) + ".." : string;
+	const pct = (n) =>
+	{
+		return `${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 	};
 
 	/**
@@ -222,7 +187,28 @@
 
 		if (value === null || !props.totalPortfolioValue) return null;
 
-		return Math.round(value / props.totalPortfolioValue * 10000) / 100;
+		return value / props.totalPortfolioValue * 100;
+	};
+
+	const hasUnpriced = computed(() =>
+	{
+		return props.portfolioAssets.some((a) =>
+		{
+			return a.price === null;
+		});
+	});
+
+	const toggleEdit = (a) =>
+	{
+		if (editingId.value === a.id)
+		{
+			editingId.value = null;
+
+			return;
+		}
+
+		draft.value = { percent_allocation: Number(a.percent_allocation), balance: Number(a.balance) };
+		editingId.value = a.id;
 	};
 
 	const onConfirmDeletePortfolioAsset = async () =>
@@ -234,6 +220,7 @@
 		confirmDeletePortfolioAsset.value = false;
 
 		assetToDeleteId.value = null;
+		editingId.value = null;
 	};
 
 	const deletePortfolioAsset = async (positionId) =>
@@ -248,7 +235,7 @@
 		}
 		catch (error)
 		{
-			requestError.value = errorMessage(error, "Failed to delete asset.");
+			requestError.value = errorMessage(error, "Couldn't remove the holding.");
 		}
 
 		emit("assets-changed");
@@ -266,18 +253,111 @@
 				props.portfolioId,
 				position.id,
 				{
-					balance: position.balance,
-					percent_allocation: position.percent_allocation,
+					balance: draft.value.balance,
+					percent_allocation: draft.value.percent_allocation,
 				}
 			);
 		}
 		catch (error)
 		{
-			requestError.value = errorMessage(error, "Failed to update asset.");
+			requestError.value = errorMessage(error, "Couldn't save the holding.");
 
 			return;
 		}
 
+		editingId.value = null;
+
 		emit("assets-changed");
 	};
 </script>
+
+<style scoped lang="scss">
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid $grid;
+		background: rgba($hull, 0.7);
+		padding-top: 12px;
+	}
+
+	.holdings {
+		min-width: 760px;
+	}
+
+	.asset {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		text-decoration: none;
+
+		&:hover .asset__name {
+			color: $lavender;
+		}
+	}
+
+	.asset__name {
+		color: $foam;
+		max-width: 220px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.override {
+		margin-left: 8px;
+		font-size: 0.75rem;
+		color: $amber;
+		border: 1px solid rgba($amber, 0.5);
+		padding: 1px 6px;
+	}
+
+	.target {
+		color: $lavender;
+	}
+
+	.actual {
+		color: $sonar;
+	}
+
+	.actions {
+		width: 48px;
+		text-align: right;
+		padding-right: 4px !important;
+	}
+
+	tr.is-editing td {
+		background: rgba($lavender, 0.06);
+	}
+
+	.edit-row td {
+		background: rgba($lavender, 0.06);
+		padding-top: 4px;
+	}
+
+	.edit {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.edit__field {
+		max-width: 160px;
+	}
+
+	.edit__delete {
+		margin-left: auto;
+	}
+
+	.note {
+		font-size: 0.8125rem;
+		margin-top: 12px;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+</style>

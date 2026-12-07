@@ -1,0 +1,366 @@
+// Global "chart room" HUD styles. Tokens come from variables.scss (auto-injected).
+
+@use "sass:math";
+
+:root {
+	--abyss: #{$abyss};
+	--hull: #{$hull};
+	--hull-raised: #{$hull-raised};
+	--grid: #{$grid};
+	--foam: #{$foam};
+	--fog: #{$fog};
+	--lavender: #{$lavender};
+	--sonar: #{$sonar};
+	--flare: #{$flare};
+	--mint: #{$mint};
+	--amber: #{$amber};
+	--chamfer: #{$chamfer};
+	--font-display: #{$font-display};
+	--font-body: #{$font-body};
+}
+
+
+/* Page */
+
+html,
+body {
+	background-color: $abyss;
+}
+
+body,
+.v-application {
+	font-family: $font-body;
+	color: $foam;
+	font-feature-settings: "tnum" 1;
+	-webkit-font-smoothing: antialiased;
+}
+
+// Faint chart graticule behind everything, fading out toward the bottom
+.v-application {
+	background:
+		radial-gradient(120% 80% at 50% -10%, rgba($lavender, 0.10), transparent 60%),
+		linear-gradient(rgba($grid, 0.35) 1px, transparent 1px) 0 0 / 48px 48px,
+		linear-gradient(90deg, rgba($grid, 0.35) 1px, transparent 1px) 0 0 / 48px 48px,
+		$abyss !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+.hud-display {
+	font-family: $font-display !important;
+	color: $foam;
+	letter-spacing: 0.01em;
+	line-height: 1.15;
+}
+
+p {
+	color: $foam;
+	line-height: 1.6;
+}
+
+a {
+	color: $lavender;
+}
+
+::selection {
+	background: rgba($lavender, 0.35);
+}
+
+
+/* Text helpers */
+
+.hud-muted {
+	color: $fog !important;
+}
+
+.hud-num {
+	font-family: $font-body;
+	font-feature-settings: "tnum" 1, "zero" 1;
+	font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.hud-ticker {
+	font-family: $font-display;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: $sonar;
+}
+
+.text-up { color: $mint !important; }
+.text-down { color: $flare !important; }
+
+
+/* Panels: one cut corner, like an instrument readout */
+
+.hud-panel {
+	position: relative;
+	background: $hull;
+	border: 1px solid $grid;
+	clip-path: polygon(0 0, calc(100% - #{$chamfer}) 0, 100% $chamfer, 100% 100%, 0 100%);
+	padding: 24px;
+
+	// Border along the cut corner: a line from (100% - chamfer, 0) to (100%, chamfer). It is 2px thick because the
+	// clip-path trims the half that falls outside the panel.
+	&::after {
+		content: "";
+		position: absolute;
+		top: -1px;
+		left: calc(100% - #{$chamfer} + 1px);
+		width: math.round($chamfer * 1.4142) + 2px;
+		height: 2px;
+		background: $grid;
+		transform-origin: 0 50%;
+		transform: rotate(45deg);
+		pointer-events: none;
+	}
+
+	&--accent {
+		border-color: rgba($lavender, 0.55);
+
+		&::after {
+			background: rgba($lavender, 0.55);
+		}
+	}
+
+	&--flat {
+		padding: 0;
+	}
+}
+
+.hud-section-title {
+	font-family: $font-display;
+	font-weight: 600;
+	font-size: 1.05rem;
+	color: $foam;
+	margin: 0 0 4px;
+}
+
+.hud-section-sub {
+	color: $fog;
+	font-size: 0.875rem;
+	margin: 0 0 20px;
+}
+
+.hud-rule {
+	border: 0;
+	border-top: 1px solid $grid;
+	margin: 20px 0;
+}
+
+
+/* Buttons */
+
+.v-btn {
+	font-family: $font-display !important;
+	font-weight: 600 !important;
+	letter-spacing: 0.02em !important;
+	text-transform: none !important;
+}
+
+.v-btn--variant-flat.bg-primary {
+	color: $abyss !important;
+}
+
+.v-btn:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid $lavender !important;
+	outline-offset: 2px;
+}
+
+
+/* Fields */
+
+.v-field {
+	font-family: $font-body;
+	background: rgba($abyss, 0.6);
+}
+
+.v-field--variant-outlined .v-field__outline {
+	--v-field-border-opacity: 1;
+	color: $grid;
+}
+
+.v-field--focused .v-field__outline {
+	color: $lavender !important;
+}
+
+.v-field--focused {
+	box-shadow: 0 0 0 3px rgba($lavender, 0.18);
+}
+
+.v-label.v-field-label {
+	color: $fog;
+	opacity: 1;
+}
+
+// Hide number spinners
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+input[type=number] {
+	-moz-appearance: textfield;
+}
+
+
+/* Tabs: underline indicator */
+
+.hud-tabs {
+	border-bottom: 1px solid $grid;
+
+	.v-tab {
+		font-family: $font-display;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		text-transform: none;
+		color: $fog !important;
+		min-width: 0;
+	}
+
+	.v-tab--selected {
+		color: $foam !important;
+	}
+
+	.v-tab__slider {
+		background: $lavender;
+		height: 2px;
+		opacity: 1;
+	}
+}
+
+
+/* Segmented control (Stock / Crypto, Line / Candle, intervals) */
+
+.hud-seg {
+	display: inline-flex;
+	border: 1px solid $grid;
+	background: rgba($abyss, 0.6);
+
+	button {
+		font-family: $font-display;
+		font-weight: 600;
+		font-size: 0.8125rem;
+		color: $fog;
+		background: transparent;
+		border: 0;
+		padding: 6px 12px;
+		cursor: pointer;
+		transition: color 0.15s, background-color 0.15s;
+
+		& + button {
+			border-left: 1px solid $grid;
+		}
+
+		&:hover {
+			color: $foam;
+		}
+
+		&[aria-pressed="true"] {
+			background: rgba($lavender, 0.16);
+			color: $foam;
+			box-shadow: inset 0 -2px 0 $lavender;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $lavender;
+			outline-offset: -2px;
+		}
+	}
+}
+
+
+/* Data rows */
+
+.hud-table {
+	width: 100%;
+	border-collapse: collapse;
+
+	th {
+		font-family: $font-body;
+		font-weight: 500;
+		font-size: 0.8125rem;
+		color: $fog;
+		text-align: left;
+		padding: 0 12px 10px;
+		border-bottom: 1px solid $grid;
+		white-space: nowrap;
+	}
+
+	td {
+		padding: 14px 12px;
+		border-bottom: 1px solid rgba($grid, 0.6);
+		vertical-align: middle;
+	}
+
+	tbody tr:hover td {
+		background: rgba($hull-raised, 0.6);
+	}
+
+	.num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+
+/* Menus and dropdowns */
+
+.hud-menu .v-list,
+.v-overlay__content > .v-list,
+.v-select__content .v-list {
+	background: $hull-raised !important;
+	border: 1px solid $grid;
+	border-radius: 0 !important;
+}
+
+
+/* Status messages */
+
+.hud-alert {
+	border-left: 2px solid $flare;
+	background: rgba($flare, 0.08);
+	color: $foam;
+	padding: 10px 14px;
+	font-size: 0.9rem;
+}
+
+.hud-alert--ok {
+	border-left-color: $mint;
+	background: rgba($mint, 0.08);
+}
+
+
+/* Search dropdowns */
+
+@import "./search-box.scss";
+
+
+/* Scrollbars */
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: $grid transparent;
+}
+
+*::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+	background: $grid;
+}
+
+
+/* Motion */
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

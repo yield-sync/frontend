@@ -1,55 +1,26 @@
 <template>
-	<VForm @submit.prevent="submit" validate-on="submit lazy" ref="formRef">
-		<VRow>
-			<VCol cols="12">
-				<VTextField
-					v-model="nameModel"
-					:rules="rules"
-					density="compact"
-					variant="outlined"
-					color="success"
-					base-color=""
-					label="Portfolio Name"
-					hide-details="auto"
-					class="text-light"
-				/>
-			</VCol>
+	<VForm @submit.prevent="submit" ref="formRef" class="rename">
+		<VTextField
+			v-model="nameModel"
+			:rules="rules"
+			label="Portfolio name"
+			hide-details="auto"
+			autofocus
+			class="rename__field"
+		/>
 
-			<VCol cols="6" class="text-center">
-				<VBtn
-					:loading="loading"
-					color="success"
-					variant="flat"
-					type="submit"
-					class="w-100"
-					size="small"
-					rounded
-				>
-					Save
-				</VBtn>
-			</VCol>
-
-			<VCol cols="6" class="text-center">
-				<VBtn
-					@click="$emit('cancel')"
-					color="light"
-					variant="outlined"
-					class="w-100"
-					size="small"
-					rounded
-				>
-					Cancel
-				</VBtn>
-			</VCol>
-		</VRow>
+		<VBtn :loading="loading" color="primary" variant="flat" type="submit" class="rename__btn">Save</VBtn>
+		<VBtn variant="text" class="rename__btn" @click="$emit('cancel')">Cancel</VBtn>
 	</VForm>
 </template>
 
 <script setup>
 	import { ref } from "vue";
 
+
 	const emit = defineEmits([
 		"submit",
+		"cancel",
 	]);
 
 	const props = defineProps({
@@ -60,11 +31,26 @@
 	});
 
 	const nameModel = ref(props.name);
-
 	const formRef = ref();
 
-	const submit = () => 
+	const submit = () =>
 	{
 		emit("submit", nameModel.value);
 	};
 </script>
+
+<style scoped lang="scss">
+	.rename {
+		display: flex;
+		gap: 8px;
+		align-items: flex-start;
+	}
+
+	.rename__field {
+		flex: 1;
+	}
+
+	.rename__btn {
+		height: 48px !important;
+	}
+</style>

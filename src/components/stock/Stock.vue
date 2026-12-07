@@ -1,157 +1,127 @@
 <template>
-	<VContainer>
-		<VCard
-			v-if="!loading"
-			color="dark-light"
-			class="mx-auto"
-			rounded="xl"
-			elevation="0"
-		>
-			<VCardText>
-				<VRow v-if="stock">
-					<VCol cols="12" class="pb-0">
-						<h1>
-							<a
-								:href="websiteUrl(stock.website) ?? undefined"
-								target="_blank"
-								rel="noopener"
-								class="text-light"
-								style="text-decoration: none;"
-							>
-								{{ stock.name }}<span v-if="stock.symbol"> ({{ stock.symbol }})</span>
-							</a>
-						</h1>
-					</VCol>
+	<div class="page">
+		<div v-if="loading" class="hud-muted py-12 text-center">Loading stock…</div>
 
-					<VCol cols="8">
-						<h4 class="text-light">{{ stock.sector }} • {{ stock.industry }}</h4>
-					</VCol>
+		<p v-else-if="!stock" class="hud-alert" role="alert">{{ requestError || "Stock not found." }}</p>
 
-					<VCol cols="4">
-						<h3 class="text-right text-light">
-							{{ stock.exchange ? `${stock.exchange.toUpperCase()} - ` : "" }}{{ stock.cik }}
-						</h3>
-					</VCol>
-
-					<VCol cols="12" lg="2">
-						<VRow>
-							<VCol cols="12">
-								<div class="rounded-lg" :class="computeChange() >= 0 ? 'bg-bull' : 'bg-bear'">
-									<h1 class="text-center text-light mx-0 my-0 px-0 py-0">
-										{{ currentPrice().toFixed(2) }}
-										<span class="text-body-2">{{ Number(computeChange()).toFixed(2) }}%</span>
-									</h1>
-								</div>
-							</VCol>
-
-
-
-							<VCol cols="12" sm="4" md="3" lg="12">
-								<h3 class="text-primary">Trailing P/E (TTM)</h3>
-
-								<h3>{{ Number(computeTPE()).toFixed(2) }}</h3>
-							</VCol>
-
-							<VCol v-if="sharesOutstanding() > 0" cols="6" sm="4" md="3"
-								lg="12">
-								<h3 class="text-primary">Shares Outstanding</h3>
-								<h3>{{ sharesOutstanding().toLocaleString("en-US") }}</h3>
-							</VCol>
-							<VCol v-if="sharesOutstanding() > 0" cols="6" sm="4" md="3"
-								lg="12">
-								<h3 class="text-primary">Market Cap.</h3>
-								<h3>
-									{{
-										Math.round(Number(currentPrice().toFixed(2)) * sharesOutstanding())
-											.toLocaleString("en-US")
-									}}
-								</h3>
-							</VCol>
-						</VRow>
-					</VCol>
-
-					<VCol cols="12" lg="10">
-						<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event"/>
-					</VCol>
-
-					<VCol v-if="stockEarnings.length > 0" cols="12">
-						<VRow>
-							<VCol cols="12" sm=6>
-								<div class="px-4 py-4 border border-primary rounded-lg">
-									<h2 class="mb-4 text-center text-primary">Earnings</h2>
-
-									<div style="height: 200px;">
-										<StockChartEarnings :earnings="stockEarnings" />
-									</div>
-								</div>
-							</VCol>
-
-							<VCol cols="12" sm=6>
-								<div class="px-4 py-4 border border-primary rounded-lg">
-									<h2 class="mb-4 text-center text-primary">Revenue</h2>
-
-									<div style="height: 200px;">
-										<StockChartRevenue :earnings="stockEarnings" />
-									</div>
-								</div>
-							</VCol>
-						</VRow>
-					</VCol>
-
-					<VCol v-else cols="12">
-						<h3 class="text-primary">No stock earnings available yet..</h3>
-					</VCol>
-
-					<VCol cols="12">
-						<VRow>
-							<VCol cols="12" md="4" lg="3">
-								<h3 class="text-primary">Address</h3>
-
-								<p class="mb-3">{{ formatAddress(stock.business_address) || "—" }}</p>
-
-								<h3 class="text-primary">Full Time Employee</h3>
-
-								<p class="mb-3">{{ stock.full_time_employees }}</p>
-
-								<h3 class="text-primary">CEO</h3>
-
-								<p class="mb-3">{{ stock.ceo ?? "—" }}</p>
-
-								<h3>IPO Date</h3>
-
-								<p class="mb-3">{{ stock.ipo_date ?? "—" }}</p>
-							</VCol>
-
-							<VCol cols="12" md="8" lg="9">
-								<h3 class="text-primary">Description</h3>
-
-								<p>{{ stock.description }}</p>
-							</VCol>
-						</VRow>
-					</VCol>
-
-					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-primary">Updated On</h3>
-						<h3>{{ new Date(stock.updated_at).toLocaleString() }}</h3>
-					</VCol>
-
-					<VCol cols="4" sm="4" md="3">
-						<h3 class="text-primary">Price On Refresh</h3>
-
-						<h3 class="text-light">{{ Number(stock.price_on_refresh) }}</h3>
-					</VCol>
-				</VRow>
-
-				<div v-else>
-					<h2 class="text-center text-danger">{{ requestError }}</h2>
+		<template v-else>
+			<header class="quote">
+				<div class="quote__id">
+					<div class="quote__ticker hud-ticker">{{ stock.symbol ?? "No ticker" }}</div>
+					<h1 class="quote__name">
+						<a
+							v-if="websiteUrl(stock.website)"
+							:href="websiteUrl(stock.website)"
+							target="_blank"
+							rel="noopener"
+						>{{ stock.name }}</a>
+						<template v-else>{{ stock.name }}</template>
+					</h1>
+					<ul class="quote__facts hud-muted">
+						<li>{{ stock.sector }}</li>
+						<li>{{ stock.industry }}</li>
+						<li v-if="stock.exchange">{{ stock.exchange }}</li>
+						<li class="hud-num">CIK {{ stock.cik }}</li>
+					</ul>
 				</div>
-			</VCardText>
-		</VCard>
 
-		<div v-else>
-			<h2 class="text-center text-warning">Loading..</h2>
-		</div>
-	</VContainer>
+				<div class="quote__price">
+					<div class="quote__last hud-num">${{ currentPrice().toFixed(2) }}</div>
+					<div class="quote__change hud-num" :class="computeChange() >= 0 ? 'text-up' : 'text-down'">
+						{{ computeChange() >= 0 ? "+" : "" }}{{ Number(computeChange()).toFixed(2) }}%
+						<span class="hud-muted">over {{ selectedInterval || "1m" }} window</span>
+					</div>
+				</div>
+			</header>
+
+			<div class="main">
+				<section class="hud-panel main__chart">
+					<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event"/>
+				</section>
+
+				<aside class="hud-panel stats" aria-label="Key stats">
+					<dl>
+						<div class="stats__row">
+							<dt>Trailing P/E</dt>
+							<dd class="hud-num">{{ Number(computeTPE()) > 0 ? computeTPE() : "—" }}</dd>
+						</div>
+						<div class="stats__row">
+							<dt>Market cap</dt>
+							<dd class="hud-num">{{ sharesOutstanding() > 0 ? compactMoney(currentPrice() * sharesOutstanding()) : "—" }}</dd>
+						</div>
+						<div class="stats__row">
+							<dt>Shares outstanding</dt>
+							<dd class="hud-num">{{ sharesOutstanding() > 0 ? compact(sharesOutstanding()) : "—" }}</dd>
+						</div>
+						<div class="stats__row">
+							<dt>IPO date</dt>
+							<dd class="hud-num">{{ stock.ipo_date ?? "—" }}</dd>
+						</div>
+						<div class="stats__row">
+							<dt>Employees</dt>
+							<dd class="hud-num">{{ stock.full_time_employees > 0 ? stock.full_time_employees.toLocaleString() : "—" }}</dd>
+						</div>
+						<div class="stats__row">
+							<dt>CEO</dt>
+							<dd>{{ stock.ceo ?? "—" }}</dd>
+						</div>
+					</dl>
+				</aside>
+			</div>
+
+			<div v-if="stockEarnings.length > 0" class="pair">
+				<section class="hud-panel">
+					<h2 class="hud-section-title">Earnings per share</h2>
+					<p class="hud-section-sub">Reported in SEC filings, against analyst estimates.</p>
+					<div class="pair__chart">
+						<StockChartEarnings :earnings="[...stockEarnings].reverse()"/>
+					</div>
+				</section>
+
+				<section class="hud-panel">
+					<h2 class="hud-section-title">Revenue</h2>
+					<p class="hud-section-sub">Reported in SEC filings, against analyst estimates.</p>
+					<div class="pair__chart">
+						<StockChartRevenue :earnings="[...stockEarnings].reverse()"/>
+					</div>
+				</section>
+			</div>
+
+			<p v-else class="hud-muted mt-8">No earnings reported yet.</p>
+
+			<div class="pair">
+				<section class="hud-panel">
+					<h2 class="hud-section-title">About</h2>
+					<p class="about">{{ stock.description || "No description available." }}</p>
+				</section>
+
+				<section class="hud-panel">
+					<h2 class="hud-section-title">Company profile</h2>
+					<dl class="profile">
+						<dt>Headquarters</dt>
+						<dd>{{ formatAddress(stock.business_address) || "—" }}</dd>
+						<dt>Phone</dt>
+						<dd class="hud-num">{{ stock.phone ?? "—" }}</dd>
+						<dt>Website</dt>
+						<dd>
+							<a v-if="websiteUrl(stock.website)" :href="websiteUrl(stock.website)" target="_blank" rel="noopener">
+								{{ stock.website }}
+							</a>
+							<template v-else>—</template>
+						</dd>
+						<dt>Other tickers</dt>
+						<dd class="hud-num">
+							{{
+								stock.tickers.filter((t) => t.ticker !== stock.symbol).map((t) => t.ticker).join(", ") || "—"
+							}}
+						</dd>
+						<dt>Profile updated</dt>
+						<dd class="hud-num">{{ new Date(stock.updated_at).toLocaleString() }}</dd>
+					</dl>
+				</section>
+			</div>
+		</template>
+	</div>
 </template>
 
 <script setup>
@@ -199,6 +169,21 @@
 	const sharesOutstanding = () =>
 	{
 		return Number(stock.value?.latest_facts?.shares_outstanding?.value ?? 0);
+	};
+
+	const compact = (n) =>
+	{
+		return Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
+	};
+
+	const compactMoney = (n) =>
+	{
+		return Intl.NumberFormat("en-US", {
+			notation: "compact",
+			style: "currency",
+			currency: "USD",
+			maximumFractionDigits: 2,
+		}).format(n);
 	};
 
 	const websiteUrl = (website) =>
@@ -344,15 +329,162 @@
 	);
 </script>
 
-<style lang="css">
-	.search-result-row {
-		cursor: pointer;
-		transition: background-color 0.2s ease;
-		padding: 8px;
-		border-radius: 8px;
+<style scoped lang="scss">
+	.page {
+		max-width: 1240px;
+		margin: 0 auto;
+		padding: 40px 24px 0;
 	}
 
-	.search-result-row:hover {
-		background-color: rgba(255, 255, 255, 0.1); /* subtle hover effect */
+	.quote {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 24px;
+		flex-wrap: wrap;
+		margin-bottom: 28px;
+	}
+
+	.quote__ticker {
+		font-size: 3.5rem;
+		line-height: 1;
+		text-shadow: 0 0 24px rgba($sonar, 0.35);
+	}
+
+	.quote__name {
+		font-size: 1.5rem;
+		font-weight: 500;
+		margin: 8px 0 10px;
+
+		a {
+			color: $foam;
+			text-decoration: none;
+
+			&:hover {
+				color: $lavender;
+			}
+		}
+	}
+
+	.quote__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		font-size: 0.8125rem;
+
+		li {
+			border: 1px solid $grid;
+			padding: 2px 8px;
+		}
+	}
+
+	.quote__price {
+		text-align: right;
+	}
+
+	.quote__last {
+		font-family: $font-display;
+		font-weight: 600;
+		font-size: 2.75rem;
+		line-height: 1;
+	}
+
+	.quote__change {
+		font-weight: 500;
+		margin-top: 8px;
+
+		.hud-muted {
+			font-weight: 400;
+			margin-left: 6px;
+		}
+	}
+
+	.main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 280px;
+		gap: 20px;
+	}
+
+	.main__chart {
+		padding: 20px;
+	}
+
+	.stats {
+		padding: 8px 20px;
+
+		dl {
+			margin: 0;
+		}
+	}
+
+	.stats__row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		padding: 14px 0;
+
+		& + & {
+			border-top: 1px solid $grid;
+		}
+
+		dt {
+			color: $fog;
+			font-size: 0.875rem;
+		}
+
+		dd {
+			margin: 0;
+			font-weight: 500;
+			text-align: right;
+		}
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+		margin-top: 20px;
+	}
+
+	.pair__chart {
+		height: 220px;
+	}
+
+	.about {
+		color: $foam;
+		max-width: 68ch;
+		margin: 12px 0 0;
+	}
+
+	.profile {
+		display: grid;
+		grid-template-columns: 140px 1fr;
+		gap: 10px 16px;
+		margin: 16px 0 0;
+		font-size: 0.9375rem;
+
+		dt {
+			color: $fog;
+		}
+
+		dd {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	@media (max-width: 960px) {
+		.main,
+		.pair {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.quote__price {
+			text-align: left;
+		}
 	}
 </style>

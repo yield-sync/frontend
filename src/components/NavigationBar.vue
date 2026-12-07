@@ -1,37 +1,26 @@
 <template>
-	<VContainer class="py-4">
-		<VRow align="center" justify="space-between" no-gutters>
-			<!-- Logo -->
-			<VCol cols="12" md="3" class="d-flex align-center">
-				<RouterLink to="/" class="text-decoration-none d-flex align-center">
-					<img src="/favicon.png" style="height: 20px; margin-right: 8px;"/>
+	<header class="topbar">
+		<div class="topbar__inner">
+			<RouterLink to="/" class="brand" aria-label="Yield Sync home">
+				<img src="/favicon.png" alt="" class="brand__mark"/>
+				<span class="brand__name">Yield Sync</span>
+			</RouterLink>
 
-					<h2 class="text-primary mb-0">Yield Sync</h2>
-				</RouterLink>
-			</VCol>
+			<div class="topbar__search">
+				<SearchBars/>
+			</div>
 
-			<!-- Search Bar -->
-			<VCol cols="12" md="6" class="d-flex justify-center">
-				<div style="width: 100%; max-width: 500px;">
-					<SearchBars/>
-				</div>
-			</VCol>
-
-			<!-- Auth Buttons -->
-			<VCol cols="12" md="3" class="d-flex justify-end">
-				<RouterLink v-if="!app.loggedIn" to="/login">
-					<VBtn color="primary" rounded elevation="0" class="text-none mx-2">
-						Log In
-					</VBtn>
+			<div class="topbar__auth">
+				<RouterLink v-if="!app.loggedIn" to="/login" class="text-decoration-none">
+					<VBtn color="primary" variant="flat" size="small">Log in</VBtn>
 				</RouterLink>
 
-				<VBtn v-else @click="logOut" color="error" variant="flat"
-					rounded class="text-none mx-2" elevation="0">
-					Log Out
+				<VBtn v-else @click="logOut" variant="text" size="small" class="text-medium-emphasis">
+					Log out
 				</VBtn>
-			</VCol>
-		</VRow>
-	</VContainer>
+			</div>
+		</div>
+	</header>
 </template>
 
 <script setup>
@@ -42,7 +31,6 @@
 
 
 	const app = useAppStore();
-
 	const router = useRouter();
 
 	const logOut = () =>
@@ -52,3 +40,64 @@
 		router.push("/login");
 	};
 </script>
+
+<style scoped lang="scss">
+	.topbar {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		background: rgba($abyss, 0.88);
+		backdrop-filter: blur(8px);
+		border-bottom: 1px solid $grid;
+	}
+
+	.topbar__inner {
+		max-width: 1240px;
+		margin: 0 auto;
+		padding: 12px 24px;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 24px;
+	}
+
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		text-decoration: none;
+	}
+
+	.brand__mark {
+		height: 24px;
+		width: auto;
+	}
+
+	.brand__name {
+		font-family: $font-display;
+		font-weight: 600;
+		font-size: 1.125rem;
+		color: $foam;
+		letter-spacing: 0.02em;
+	}
+
+	.topbar__search {
+		justify-self: center;
+		width: 100%;
+		max-width: 560px;
+	}
+
+	@media (max-width: 760px) {
+		.topbar__inner {
+			grid-template-columns: 1fr auto;
+			gap: 12px;
+			padding: 10px 16px;
+		}
+
+		.topbar__search {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			max-width: none;
+		}
+	}
+</style>

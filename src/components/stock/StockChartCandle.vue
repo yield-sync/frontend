@@ -17,6 +17,8 @@
 	import { CandlestickController, CandlestickElement } from "chartjs-chart-financial";
 	import { onMounted, ref } from "vue";
 
+	import { chartColors } from "@/plugins/chart-theme";
+
 
 	Chart.register(
 		CandlestickController,
@@ -71,14 +73,14 @@
 						barThickness: 1,
 						data: props.candles,
 						borderColors: {
-							up: "#30cc5a",
-							down: "#f63538",
-							unchanged: "white"
+							up: chartColors.up,
+							down: chartColors.down,
+							unchanged: chartColors.tick
 						},
 						backgroundColors: {
-							up: "#30cc5a",
-							down: "#f63538",
-							unchanged: "white"
+							up: chartColors.up,
+							down: chartColors.down,
+							unchanged: chartColors.tick
 						}
 					},
 				]
@@ -88,9 +90,7 @@
 				plugins: {
 					legend: {
 						display: false,
-						labels: {
-							color: "white",
-						},
+
 					},
 					tooltip: {
 						mode: "nearest",
@@ -128,23 +128,22 @@
 						type: "time",
 						ticks: {
 							source: "auto",
-							color: "white",
 							offsetAfterAutoskip: true,
 						},
 						grid: {
-							color: "#222222",
+							color: chartColors.grid,
 						},
 					},
 					y: {
+						position: "right",
 						ticks: {
 							callback: (value) =>
 							{
 								return `$${Number(value).toFixed(2)}`;
 							},
-							color: "white",
 						},
 						grid: {
-							color: "#222222",
+							color: chartColors.grid,
 						},
 					}
 				},

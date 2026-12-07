@@ -1,29 +1,42 @@
 <template>
-	<div v-if="!loading">
-		<VRow v-if="cryptocurrencyProfileResult" class="mx-auto" style="max-width: 600px;">
-			<VCol cols="6">
-				<h1>{{ cryptocurrencyProfileResult.symbol }}</h1>
+	<div class="page">
+		<div v-if="loading" class="hud-muted py-12 text-center">Loading…</div>
 
-				<h2 class="text-light">{{ cryptocurrencyProfileResult.name }}</h2>
-			</VCol>
+		<p v-else-if="!cryptocurrencyProfileResult" class="hud-alert" role="alert">
+			{{ requestError || "Cryptocurrency not found." }}
+		</p>
 
-			<VCol cols="6">
-				<h3 class="text-primary">ID</h3>
+		<template v-else>
+			<header class="quote">
+				<div class="hud-ticker quote__ticker">{{ cryptocurrencyProfileResult.symbol.toUpperCase() }}</div>
+				<h1 class="quote__name">{{ cryptocurrencyProfileResult.name }}</h1>
+				<ul class="quote__facts hud-muted">
+					<li>{{ cryptocurrencyProfileResult.sector }}</li>
+					<li>{{ cryptocurrencyProfileResult.industry }}</li>
+				</ul>
+			</header>
 
-				<h3 class="text-light">{{ cryptocurrencyProfileResult.id }}</h3>
-			</VCol>
-		</VRow>
-
-		<div v-else>
-			<h2 class="text-center text-danger">Something went wrong with viewing cryptocurrency</h2>
-		</div>
+			<section class="hud-panel">
+				<dl class="profile">
+					<dt>CoinGecko ID</dt>
+					<dd class="hud-num">{{ cryptocurrencyProfileResult.id }}</dd>
+					<dt>Symbol</dt>
+					<dd class="hud-num">{{ cryptocurrencyProfileResult.symbol }}</dd>
+					<dt>Last updated</dt>
+					<dd class="hud-num">{{ new Date(cryptocurrencyProfileResult.updated_at).toLocaleString() }}</dd>
+				</dl>
+				<a
+					class="external"
+					:href="`https://www.coingecko.com/en/coins/${cryptocurrencyProfileResult.id}`"
+					target="_blank"
+					rel="noopener"
+				>
+					View on CoinGecko
+					<VIcon icon="mdi-open-in-new" size="x-small"/>
+				</a>
+			</section>
+		</template>
 	</div>
-
-	<div v-else>
-		<h2 class="text-center text-warning">Loading..</h2>
-	</div>
-
-	<h2 class="text-center text-error">{{ requestError }}</h2>
 </template>
 
 <script setup>
@@ -91,15 +104,65 @@
 	);
 </script>
 
-<style lang="css">
-	.search-result-row {
-		cursor: pointer;
-		transition: background-color 0.2s ease;
-		padding: 8px;
-		border-radius: 8px;
+<style scoped lang="scss">
+	.page {
+		max-width: 880px;
+		margin: 0 auto;
+		padding: 40px 24px 0;
 	}
 
-	.search-result-row:hover {
-		background-color: rgba(255, 255, 255, 0.1); /* subtle hover effect */
+	.quote {
+		margin-bottom: 28px;
+	}
+
+	.quote__ticker {
+		font-size: 3.5rem;
+		line-height: 1;
+		text-shadow: 0 0 24px rgba($sonar, 0.35);
+	}
+
+	.quote__name {
+		font-size: 1.5rem;
+		font-weight: 500;
+		margin: 8px 0 10px;
+	}
+
+	.quote__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		font-size: 0.8125rem;
+
+		li {
+			border: 1px solid $grid;
+			padding: 2px 8px;
+		}
+	}
+
+	.profile {
+		display: grid;
+		grid-template-columns: 140px 1fr;
+		gap: 10px 16px;
+		margin: 0 0 20px;
+
+		dt {
+			color: $fog;
+		}
+
+		dd {
+			margin: 0;
+		}
+	}
+
+	.external {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		text-decoration: none;
+		font-family: $font-display;
+		font-weight: 600;
 	}
 </style>

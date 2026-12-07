@@ -1,45 +1,40 @@
 <template>
-	<VContainer style="max-width: 600px;">
-		<h2 v-if="loading" class="text-center text-primary">Loading..</h2>
+	<div class="page">
+		<h1 class="title">Crypto matching “{{ props.query }}”</h1>
+		<p v-if="!fallbackNotice" class="hud-muted sub">
+			{{ appStore.loggedIn ? "Includes new matches pulled from CoinGecko." : "Showing saved coins only. Log in to search CoinGecko too." }}
+		</p>
 
-		<div v-if="queryResult" class="mx-auto">
-			<h1 class="text-light">Search results for: {{ props.query }}</h1>
+		<div v-if="loading" class="hud-muted py-8">Searching…</div>
 
-			<hr class="my-3 border border-light"/>
+		<p v-if="requestError" class="hud-alert" role="alert">{{ requestError }}</p>
+		<p v-if="fallbackNotice" class="hud-alert mb-4" role="status">{{ fallbackNotice }}</p>
 
-			<div
+		<nav v-if="queryResult && queryResult.length" class="hud-panel hud-panel--flat results" aria-label="Results">
+			<RouterLink
 				v-for="q in queryResult"
 				:key="q.id"
-				class="search-result-row"
-				@click="handleSelect(q)"
+				:to="`/cryptocurrency/${q.id}`"
+				class="results__row"
 			>
-				<VRow>
-					<VCol cols="7">
-						<h3 class="text-primary">{{ q.symbol }}</h3>
+				<span class="hud-ticker">{{ q.symbol.toUpperCase() }}</span>
+				<span class="results__name">{{ q.name }}</span>
+				<span class="hud-muted results__id">{{ q.id }}</span>
+				<VIcon icon="mdi-chevron-right" class="hud-muted"/>
+			</RouterLink>
+		</nav>
 
-						<h5 class="text-light">{{ q.name }}</h5>
-					</VCol>
-
-					<VCol cols="3">
-						<h3 class="text-light">{{ q.id }}</h3>
-					</VCol>
-
-					<VCol cols="2">
-						<VBtn color="secondary" rounded class="w-100" @click="handleSelect(q)">View</VBtn>
-					</VCol>
-				</VRow>
-			</div>
+		<div v-else-if="queryResult && !loading" class="hud-panel">
+			<h2 class="hud-section-title">No matches</h2>
+			<p class="hud-muted mb-0">Try the coin's symbol (like eth) or its full name.</p>
 		</div>
-
-		<h2 class="text-center text-error">{{ requestError }}</h2>
-	</VContainer>
+	</div>
 </template>
 
 <script setup>
 	import {
 		ref, onMounted, watch 
 	} from "vue";
-	import { useRouter } from "vue-router";
 
 	import {
 		errorMessage,
@@ -50,7 +45,6 @@
 
 
 	const appStore = useAppStore();
-	const router = useRouter();
 
 	const props = defineProps({
 		query: [
@@ -62,6 +56,7 @@
 	const queryResult = ref();
 	const requestError = ref("");
 	const loading = ref(false);
+	const fallbackNotice = ref("");
 
 	const search = async () =>
 	{
@@ -70,9 +65,23 @@
 		try
 		{
 			// Logged in: pull matches from CoinGecko into the database first. Otherwise search what is stored.
-			queryResult.value = appStore.loggedIn ?
-				(await searchCryptocurrenciesExternal(String(props.query))).cryptocurrencies :
-				await searchCryptocurrencies(String(props.query));
+			if (appStore.loggedIn)
+			{
+				try
+				{
+					queryResult.value = (await searchCryptocurrenciesExternal(String(props.query))).cryptocurrencies;
+				}
+				catch (error)
+				{
+					// CoinGecko unreachable or rate limited: show saved coins instead of nothing
+					queryResult.value = await searchCryptocurrencies(String(props.query));
+					fallbackNotice.value = `${errorMessage(error, "CoinGecko is unavailable.")} Showing saved coins only.`;
+				}
+			}
+			else
+			{
+				queryResult.value = await searchCryptocurrencies(String(props.query));
+			}
 		}
 		catch (error)
 		{
@@ -82,10 +91,6 @@
 		loading.value = false;
 	};
 
-	const handleSelect = (q) =>
-	{
-		router.push(`/cryptocurrency/${q.id}`);
-	};
 
 	onMounted(async () =>
 	{
@@ -111,15 +116,49 @@
 	);
 </script>
 
-<style lang="css">
-	.search-result-row {
-		cursor: pointer;
-		transition: background-color 0.2s ease;
-		padding: 8px;
-		border-radius: 8px;
+<style scoped lang="scss">
+	.page {
+		max-width: 880px;
+		margin: 0 auto;
+		padding: 40px 24px 0;
 	}
 
-	.search-result-row:hover {
-		background-color: rgba(255, 255, 255, 0.1); /* subtle hover effect */
+	.title {
+		font-size: 1.75rem;
+		font-weight: 600;
+		margin-bottom: 6px;
+	}
+
+	.sub {
+		margin-bottom: 24px;
+	}
+
+	.results__row {
+		display: grid;
+		grid-template-columns: 96px 1fr auto auto;
+		gap: 16px;
+		align-items: center;
+		padding: 16px 20px;
+		color: $foam;
+		text-decoration: none;
+		border-left: 2px solid transparent;
+
+		& + & {
+			border-top: 1px solid $grid;
+		}
+
+		&:hover,
+		&:focus-visible {
+			background: rgba($lavender, 0.08);
+			border-left-color: $lavender;
+		}
+	}
+
+	.results__name {
+		font-weight: 500;
+	}
+
+	.results__id {
+		font-size: 0.8125rem;
 	}
 </style>

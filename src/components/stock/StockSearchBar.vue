@@ -1,6 +1,5 @@
 <template>
-	<div class="position-relative" ref="wrapperRef">
-		<!-- Input field -->
+	<div class="search-box" ref="wrapperRef">
 		<VTextField
 			v-model="query"
 			@keydown.esc.prevent="hideSuggestions"
@@ -8,50 +7,38 @@
 			@keydown.up.prevent="moveSelection(-1)"
 			@keydown.enter.prevent="handleEnter"
 			@update:modelValue="fetchSuggestions"
-			variant="outlined"
-			rounded="xl"
-			label="Stock Symbol"
-			append-inner-icon="mdi-magnify"
+			placeholder="Search stocks by ticker"
+			aria-label="Search stocks by ticker"
+			prepend-inner-icon="mdi-magnify"
 			ref="inputRef"
 			hide-details
 			density="compact"
-			class="text-light"
+			autocomplete="off"
+			spellcheck="false"
 		/>
 
-		<h6 v-if="searchError" class="mt-5 text-center text-danger">{{ searchError }}</h6>
+		<div v-if="searchError && isListVisible" class="search-box__list search-box__empty">{{ searchError }}</div>
 
-		<!-- Suggestions -->
 		<div
-			v-if="suggestions.length && isListVisible"
-			class="position-absolute w-100 mt-3 bg-dark-light rounded text-light elevation-5"
-			:style="{
-				zIndex: 1000000,
-				maxHeight: '200px',
-				minHeight: '44px',
-				overflowY: 'auto',
-				top: `${inputHeight}px`
-			}"
+			v-else-if="suggestions.length && isListVisible"
+			class="search-box__list"
+			role="listbox"
 		>
-			<VRow
+			<div
 				v-for="(a, i) in suggestions"
 				:key="`${a.cik}-${a.symbol}`"
-				class="w-100 m-0 px-2 py-2"
-				no-gutters
-				:class="{
-					'bg-secondary text-light': i === selectedIndex || i === hoveredIndex
-				}"
+				class="search-box__row"
+				role="option"
+				:aria-selected="i === selectedIndex"
+				:class="{ 'is-active': i === selectedIndex || i === hoveredIndex }"
 				@mouseenter="hoveredIndex = i"
 				@mouseleave="hoveredIndex = null"
 				@mousedown.prevent="navigateToStock(a.cik)"
 			>
-				<VCol cols="2" sm="2" md="3">
-					<span class="text-primary">{{ a.symbol }}</span>
-				</VCol>
-
-				<VCol cols="10" sm="10" md="9">
-					{{ a.name }}
-				</VCol>
-			</VRow>
+				<span class="hud-ticker search-box__ticker">{{ a.symbol }}</span>
+				<span class="search-box__name">{{ a.name }}</span>
+				<span class="search-box__meta hud-muted">{{ a.exchange }}</span>
+			</div>
 		</div>
 	</div>
 </template>
@@ -78,9 +65,6 @@
 	const hoveredIndex = ref(null);
 	const inputRef = ref(null);
 
-
-	// Suggestions open just below the 40px compact input
-	const inputHeight = 40;
 
 	// Only the newest search may update the list (typing fires several requests)
 	let latestSearch = 0;
@@ -122,6 +106,7 @@
 		if (!appStore.loggedIn)
 		{
 			searchError.value = "Log in to search stocks.";
+			isListVisible.value = true;
 
 			return;
 		}
@@ -182,6 +167,7 @@
 			}
 
 			searchError.value = `No stock found for "${query.value.trim().toUpperCase()}".`;
+			isListVisible.value = true;
 		}
 		else
 		{

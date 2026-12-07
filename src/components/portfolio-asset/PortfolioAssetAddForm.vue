@@ -1,117 +1,96 @@
 <template>
-
-	<div class="px-5 py-5 mb-3 rounded-xl bg-dark">
+	<div class="add">
 		<VBtn
-			@click="showAddAsset = !showAddAsset"
-			color="success"
+			v-if="!showAddAsset"
+			color="primary"
 			variant="outlined"
-			size="small"
-			rounded
+			prepend-icon="mdi-plus"
+			@click="showAddAsset = true"
 		>
-			Show Add Asset
+			Add holding
 		</VBtn>
 
-		<VRow id="add-asset" class="mt-5" :class="showAddAsset ? '' : 'd-none'">
-			<VCol cols="4">
-				<VBtnToggle
-					v-model="addAssetType"
-					@update:modelValue="fetchSuggestions"
-					color="primary"
-					variant="outlined"
-					divided
-					mandatory
-					rounded="xl"
-					class="w-100 mb-6 text-light"
-					border="light"
-				>
-					<VBtn class="w-50">Stock</VBtn>
-					<VBtn class="w-50">Crypto</VBtn>
-				</VBtnToggle>
+		<form v-else id="add-asset" class="hud-panel hud-panel--accent add__panel" @submit.prevent="addPortfolioAsset" novalidate>
+			<header class="add__head">
+				<h2 class="hud-section-title mb-0">Add holding</h2>
+				<VBtn icon="mdi-close" variant="text" size="small" aria-label="Close" @click="showAddAsset = false"/>
+			</header>
+
+			<div class="add__search">
+				<div class="hud-seg" role="group" aria-label="Asset type">
+					<button type="button" :aria-pressed="addAssetType === 0" @click="setType(0)">Stock</button>
+					<button type="button" :aria-pressed="addAssetType === 1" @click="setType(1)">Crypto</button>
+				</div>
 
 				<VTextField
 					v-model="symbol"
 					@update:modelValue="fetchSuggestions"
-					color="primary"
+					:label="addAssetType == 0 ? 'Stock ticker' : 'Crypto symbol'"
+					prepend-inner-icon="mdi-magnify"
 					density="compact"
-					rounded="xl"
-					:label="addAssetType == 0 ? 'Stock Symbol' : 'Crypto Symbol'"
-					variant="outlined"
-					class="text-light"
+					hide-details
+					autocomplete="off"
+					spellcheck="false"
 				/>
-			</VCol>
+			</div>
 
-			<VCol cols="4">
-				<div class="mb-5 asset-list-wrapper custom-scrollbar bg-dark-light">
-					<VRow
-						v-if="queryResult.length > 0"
-						v-for="(a, i) in queryResult"
-						:key="suggestionKey(a)"
-						class="w-100 cursor-pointer my-0"
-						:class="selectedSuggestionIndex === i ? 'bg-primary text-dark' : 'text-light'"
-						@click="selectedSuggestionIndex = i"
-					>
-						<VCol sm="3">
-							<span
-								class="h4 ml-2"
-								:class="selectedSuggestionIndex === i ? 'text-dark' : 'text-primary'"
-							>
-								{{ a.symbol }}
-							</span>
-						</VCol>
+			<div class="add__results" role="listbox" :aria-label="addAssetType == 0 ? 'Stocks' : 'Cryptocurrencies'">
+				<button
+					v-for="(a, i) in queryResult"
+					:key="suggestionKey(a)"
+					type="button"
+					role="option"
+					:aria-selected="selectedSuggestionIndex === i"
+					class="add__result"
+					:class="{ 'is-selected': selectedSuggestionIndex === i }"
+					@click="selectedSuggestionIndex = i"
+				>
+					<span class="hud-ticker">{{ addAssetType == 0 ? a.symbol : a.symbol.toUpperCase() }}</span>
+					<span class="add__result-name">{{ a.name }}</span>
+					<span class="hud-muted add__result-meta">{{ addAssetType == 0 ? a.exchange : a.id }}</span>
+					<VIcon v-if="selectedSuggestionIndex === i" icon="mdi-check" size="small" color="primary"/>
+				</button>
 
-						<VCol sm="9">
-							<span class="h4">{{ a.name }}</span>
-						</VCol>
-					</VRow>
+				<p v-if="queryResult.length === 0" class="hud-muted add__hint">
+					{{ symbol ? "No matches yet. Keep typing." : "Search, then pick the asset to add." }}
+				</p>
+			</div>
 
-					<div v-else>
-						<h3 class="my-7 text-center text-light">Selection List Empty</h3>
-					</div>
-				</div>
-			</VCol>
-
-			<VCol cols="4">
+			<div class="add__amounts">
 				<VTextField
 					v-model="percentAllocation"
-					density="compact"
-					label="Target % (0.00 - 100)"
-					variant="outlined"
-					class="text-light"
-					rounded="xl"
+					label="Target share"
+					suffix="%"
 					type="number"
+					step="any"
 					:min="0"
 					:max="100"
-					@input="validateAllocation"
+					hide-details
+					@blur="validateAllocation"
 				/>
-
 				<VTextField
 					v-model="balance"
-					density="compact"
-					label="Balance"
-					variant="outlined"
-					class="text-light"
+					label="Balance (units held)"
 					type="number"
-					rounded="xl"
+					step="any"
 					:min="0"
+					hide-details
 				/>
-			</VCol>
-
-			<VCol cols="12">
 				<VBtn
+					type="submit"
 					:disabled="selectedSuggestionIndex == -1"
-					rounded="xl"
-					variant="flat"
 					:loading="loading"
-					color="success"
-					class="w-100"
-					@click="addPortfolioAsset"
+					color="primary"
+					variant="flat"
+					size="large"
+					class="add__submit"
 				>
-					+ Add Asset
+					Add to portfolio
 				</VBtn>
+			</div>
 
-				<h6 v-if="requestError" class="text-danger">{{ requestError }}</h6>
-			</VCol>
-		</VRow>
+			<p v-if="requestError" class="hud-alert mt-4 mb-0" role="alert">{{ requestError }}</p>
+		</form>
 	</div>
 </template>
 
@@ -164,6 +143,13 @@
 	{
 		// Stock search returns one row per ticker, so a CIK can appear twice (BRK-A, BRK-B)
 		return addAssetType.value == 0 ? `${a.cik}-${a.symbol}` : a.id;
+	};
+
+	const setType = (type) =>
+	{
+		addAssetType.value = type;
+
+		fetchSuggestions();
 	};
 
 	const clearSearch = () =>
@@ -266,49 +252,107 @@
 	};
 </script>
 
-<style scoped>
-.switch-danger .v-selection-control__track {
-	background-color: #dc3545 !important; /* Bootstrap 'danger' red */
-	border-color: #dc3545 !important;
-}
+<style scoped lang="scss">
+	.add {
+		margin-bottom: 20px;
+	}
 
-.switch-danger .v-selection-control__thumb {
-	background-color: white !important;
-}
+	.add__head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 16px;
+	}
 
-.asset-list-wrapper {
-	height: 115px; /* You can adjust this height */
-	overflow-y: scroll;
-}
+	.add__search {
+		display: flex;
+		gap: 0;
 
-.custom-scrollbar {
-	max-height: 300px;
-	overflow-y: auto;
-}
+		.hud-seg {
+			border-right: 0;
+		}
 
-/* Scrollbar styles for WebKit browsers */
-.custom-scrollbar::-webkit-scrollbar {
-width: 8px;
-}
+		.v-text-field {
+			flex: 1;
+		}
+	}
 
-.custom-scrollbar::-webkit-scrollbar-track {
-	background: #2a2a2a;
-	border-radius: 8px;
-}
+	.add__results {
+		height: 196px;
+		overflow-y: auto;
+		margin: 12px 0 16px;
+		border: 1px solid $grid;
+		background: rgba($abyss, 0.5);
+	}
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-	background-color: #888;
-	border-radius: 8px;
-	border: 2px solid #2a2a2a;
-}
+	.add__result {
+		display: grid;
+		grid-template-columns: 84px 1fr auto 20px;
+		gap: 12px;
+		align-items: center;
+		width: 100%;
+		padding: 10px 14px;
+		text-align: left;
+		background: transparent;
+		border: 0;
+		border-left: 2px solid transparent;
+		color: $foam;
+		font: inherit;
+		cursor: pointer;
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-	background-color: #aaa;
-}
+		& + & {
+			border-top: 1px solid rgba($grid, 0.6);
+		}
 
-/* Firefox scrollbar */
-.custom-scrollbar {
-	scrollbar-width: thin;
-	scrollbar-color: #888 #2a2a2a;
-}
+		&:hover {
+			background: rgba($hull-raised, 0.8);
+		}
+
+		&.is-selected {
+			background: rgba($lavender, 0.12);
+			border-left-color: $lavender;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $lavender;
+			outline-offset: -2px;
+		}
+	}
+
+	.add__result-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.add__result-meta {
+		font-size: 0.8125rem;
+	}
+
+	.add__hint {
+		padding: 16px 14px;
+		margin: 0;
+		font-size: 0.9rem;
+	}
+
+	.add__amounts {
+		display: grid;
+		grid-template-columns: 1fr 1fr auto;
+		gap: 12px;
+		align-items: center;
+	}
+
+	.add__submit {
+		height: 48px !important;
+	}
+
+	@media (max-width: 640px) {
+		.add__amounts {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.add__submit {
+			grid-column: 1 / -1;
+		}
+	}
 </style>

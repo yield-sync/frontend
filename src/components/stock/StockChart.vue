@@ -1,44 +1,39 @@
 <template>
+	<div class="chart">
+		<div class="chart__controls">
+			<div class="hud-seg" role="group" aria-label="Candle interval">
+				<button
+					v-for="cI in [
+						'1m', '3m', '5m', '15m', '1h', '1d',
+					]"
+					:key="cI"
+					type="button"
+					:aria-pressed="selectedCandleInterval == cI"
+					@click="changeCandleInterval(cI)"
+				>
+					{{ cI }}
+				</button>
+			</div>
 
-	<VRow>
-		<VCol cols="12" md="8">
-			<VBtn
-				v-for="cI in [
-					'1m', '3m', '5m', '15m', '1h', '1d',
-				]"
-				@click="changeCandleInterval(cI)"
-				:key="cI"
-				color="primary"
-				density="compact"
-				class="mr-1 mb-2 px-0 py-0"
-				rounded="lg"
-				:variant="selectedCandleInterval == cI ? 'flat' : ''"
-			>
-				{{ cI }}
-			</VBtn>
-		</VCol>
-
-		<VCol cols="12" md="4">
-			<VTabs fixed-tabs v-model="chartType" background-color="transparent" class="mt-0">
-				<VTab value="line" text="Line"/>
-
-				<VTab value="candle" text="Candle"/>
-			</VTabs>
-		</VCol>
-	</VRow>
-
-	<div class="px-4 py-4 border border-primary rounded-lg" style="height: 500px;">
-		<div v-if="loading" class="text-center">Loading Chart..</div>
-		<div v-else-if="candles.length === 0" class="text-center text-light">
-			No {{ selectedCandleInterval }} candles yet for this stock.
+			<div class="hud-seg" role="group" aria-label="Chart type">
+				<button type="button" :aria-pressed="chartType === 'line'" @click="chartType = 'line'">Line</button>
+				<button type="button" :aria-pressed="chartType === 'candle'" @click="chartType = 'candle'">Candle</button>
+			</div>
 		</div>
-		<div v-else style="height: 100%;">
-			<StockChartCandle v-if="chartType === 'candle'" :candles/>
-			<StockChartLine v-if="chartType === 'line'" :candles :selectedCandleInterval/>
+
+		<div class="chart__canvas">
+			<div v-if="loading" class="chart__state hud-muted">Loading chart…</div>
+			<div v-else-if="requestError" class="chart__state hud-muted">{{ requestError }}</div>
+			<div v-else-if="candles.length === 0" class="chart__state">
+				<span>No {{ selectedCandleInterval }} candles yet for this stock.</span>
+				<span class="hud-muted">They appear once the candle generator has recorded this interval.</span>
+			</div>
+			<template v-else>
+				<StockChartCandle v-if="chartType === 'candle'" :candles/>
+				<StockChartLine v-if="chartType === 'line'" :candles :selectedCandleInterval/>
+			</template>
 		</div>
 	</div>
-
-	<h3 v-if="requestError" class="text-danger">{{ requestError }}</h3>
 </template>
 
 <script setup>
@@ -155,3 +150,31 @@
 		await changeCandleInterval(selectedCandleInterval.value);
 	});
 </script>
+
+<style scoped lang="scss">
+	.chart__controls {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		margin-bottom: 12px;
+	}
+
+	.chart__canvas {
+		position: relative;
+		height: 440px;
+		padding: 16px 8px 8px 16px;
+		border: 1px solid $grid;
+		background: rgba($abyss, 0.55);
+	}
+
+	.chart__state {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		text-align: center;
+	}
+</style>

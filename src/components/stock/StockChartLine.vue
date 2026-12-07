@@ -15,13 +15,17 @@
 		TimeScale,
 		Title,
 		Tooltip,
-		Legend
+		Legend,
+		Filler
 	} from "chart.js";
 
-	import { onMounted, ref, defineProps } from "vue";
+	import { onMounted, ref } from "vue";
+
+	import { chartColors } from "@/plugins/chart-theme";
 
 	Chart.register(
 		CategoryScale,
+		Filler,
 		Legend,
 		LinearScale,
 		LineController,
@@ -34,8 +38,8 @@
 
 	const chartInstance = ref(null);
 
-	const down = "#f63538";
-	const up = "#30cc5a";
+	const down = chartColors.down;
+	const up = chartColors.up;
 
 	const chartRef = ref(null);
 
@@ -82,51 +86,31 @@
 			return;
 		}
 
-		const firstClose = props.candles[0].c;
+		// Candles are newest first. Same rule as the % change in the header: latest close vs oldest open.
+		const latestClose = props.candles[0].c;
+		const oldestOpen = props.candles[props.candles.length - 1].o;
 
-		const lastClose = props.candles[props.candles.length - 1].c;
-
-		const lineColor = lastClose >= firstClose ? down : up;
+		const lineColor = latestClose >= oldestOpen ? up : down;
+		const areaColor = latestClose >= oldestOpen ? "rgba(54, 227, 161, 0.08)" : "rgba(255, 92, 138, 0.08)";
 
 		chartInstance.value = new Chart(ctx, {
 			type: "line",
 			data: {
 				datasets: [
 					{
-						backgroundColor: lineColor,
+						label: "Close",
+						backgroundColor: areaColor,
 						borderColor: lineColor,
+						pointBackgroundColor: lineColor,
+						pointHoverRadius: 4,
 						data: props.candles.map(c => ({
 							x: new Date(c.x),
 							y: c.c
 						})),
 						pointRadius: 0,
 						tension: 0,
-						fill: false,
+						fill: "start",
 						borderWidth: 2,
-					},
-					{
-						backgroundColor: up,
-						borderColor: up,
-						showLine: false,
-						data: props.candles.map(c => ({
-							x: new Date(c.x),
-							y: c.h
-						})),
-						pointRadius: 1,
-						tension: 0,
-						fill: false,
-					},
-					{
-						backgroundColor: down,
-						borderColor: down,
-						showLine: false,
-						data: props.candles.map(c => ({
-							x: new Date(c.x),
-							y: c.l
-						})),
-						pointRadius: 1,
-						tension: 0,
-						fill: false,
 					},
 				]
 			},
@@ -140,8 +124,15 @@
 						display: false,
 					},
 					tooltip: {
-						mode: "nearest",
-						enabled: true
+						mode: "index",
+						intersect: false,
+						enabled: true,
+						callbacks: {
+							label: (item) =>
+							{
+								return ` $${Number(item.parsed.y).toFixed(2)}`;
+							},
+						},
 					}
 				},
 				scales: {
@@ -208,20 +199,21 @@
 						},
 						ticks: {
 							source: "data",
-							color: "white",
-							maxTicksLimit: 10,
+							maxTicksLimit: 8,
+							maxRotation: 0,
+							align: "inner",
 						},
 						grid: {
-							color: "#222222",
+							color: chartColors.grid,
 						},
 					},
 					y: {
+						position: "right",
 						ticks: {
-							color: "white",
 							callback: (v) => `$${v.toFixed(2)}`,
 						},
 						grid: {
-							color: "#222222",
+							color: chartColors.grid,
 						},
 					}
 				}

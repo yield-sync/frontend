@@ -14,7 +14,9 @@ import {
 	Legend
 } from "chart.js";
 
-import { ref, onMounted, defineProps } from "vue";
+import { ref, onMounted } from "vue";
+
+import { chartColors } from "@/plugins/chart-theme";
 
 Chart.register(
 	CategoryScale,
@@ -27,7 +29,6 @@ Chart.register(
 );
 
 const chartInstance = ref(null);
-const up = "#30cc5a";
 const chartRef = ref(null);
 
 const props = defineProps({
@@ -59,16 +60,17 @@ const setChart = () => {
 			labels,
 			datasets: [
 				{
-					label: "Actual Earnings",
-					backgroundColor: "#9f75ff",
-					borderColor: "#9f75ff",
+					label: "Actual",
+					backgroundColor: chartColors.lavender,
+					borderColor: chartColors.lavender,
 					data: actual,
 					barPercentage: .2
 				},
 				{
-					label: "Estimated Earnings",
-					backgroundColor: "#624999",
-					borderColor: "#624999",
+					label: "Estimated",
+					backgroundColor: chartColors.lavenderDim,
+					borderColor: chartColors.lavender,
+					borderWidth: 1,
 					data: estimated,
 					barPercentage: .3,
 				},
@@ -78,22 +80,20 @@ const setChart = () => {
 			animations: false,
 			maintainAspectRatio: false,
 			plugins: {
-				legend: { display: true, position: "bottom" },
+				legend: { display: true, position: "bottom", align: "start" },
 				tooltip: { enabled: true }
 			},
 			scales: {
 				x: {
 					type: "category",
-					ticks: { color: "white" },
 					stacked: true,
 					grid: {
-						color: "#222222",
+						display: false,
 					},
 				},
 				y: {
-					ticks: { color: "white" },
 					grid: {
-						color: "#222222",
+						color: chartColors.grid,
 					},
 				}
 			}
