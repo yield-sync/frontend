@@ -23,27 +23,7 @@
 					<span class="gauge__status hud-num" :class="`is-${row.status}`">{{ row.statusText }}</span>
 				</div>
 
-				<div
-					class="gauge__track"
-					role="meter"
-					aria-valuemin="0"
-					aria-valuemax="100"
-					:aria-valuenow="row.actual"
-					:aria-label="row.ariaLabel"
-				>
-					<div class="gauge__fill" :style="{ width: `${row.fill}%` }"></div>
-					<div
-						v-if="row.over > 0"
-						class="gauge__over"
-						:style="{ left: `${row.target}%`, width: `${row.over}%` }"
-					></div>
-					<div
-						v-if="row.under > 0"
-						class="gauge__under"
-						:style="{ left: `${row.actual}%`, width: `${row.under}%` }"
-					></div>
-					<div v-if="row.target !== null" class="gauge__target" :style="{ left: `${row.target}%` }"></div>
-				</div>
+				<DriftGauge :allocated="row.actual" :target="row.target" :label="row.ariaLabel"/>
 
 				<div class="gauge__foot">
 					<span class="hud-muted">
@@ -127,6 +107,7 @@
 	import { computed, ref, watch } from "vue";
 
 	import { deleteSectorAllocation, errorMessage, setSectorAllocation } from "@/api";
+	import DriftGauge from "@/components/DriftGauge.vue";
 	import useAppStore from "@/stores/App";
 
 
@@ -218,9 +199,6 @@
 				target,
 				status,
 				statusText,
-				fill: target === null ? actual : Math.min(actual, target),
-				over: target === null ? 0 : Math.max(actual - target, 0),
-				under: target === null ? 0 : Math.max(target - actual, 0),
 				ariaLabel: `${s.sector}: ${format(actual)} allocated` + (target === null ? ", no target" : `, target ${format(target)}`),
 			};
 		});
@@ -414,53 +392,6 @@
 		&.is-over { color: $flare; }
 		&.is-under { color: $amber; }
 		&.is-none { color: $fog; font-weight: 500; }
-	}
-
-	// 0-100% track with quarter graticule
-	.gauge__track {
-		position: relative;
-		height: 10px;
-		background:
-			linear-gradient(90deg, transparent calc(25% - 1px), rgba($fog, 0.35) calc(25% - 1px), rgba($fog, 0.35) 25%, transparent 25%),
-			linear-gradient(90deg, transparent calc(50% - 1px), rgba($fog, 0.35) calc(50% - 1px), rgba($fog, 0.35) 50%, transparent 50%),
-			linear-gradient(90deg, transparent calc(75% - 1px), rgba($fog, 0.35) calc(75% - 1px), rgba($fog, 0.35) 75%, transparent 75%),
-			$hull-raised;
-	}
-
-	.gauge__fill,
-	.gauge__over,
-	.gauge__under {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-
-	.gauge__fill {
-		left: 0;
-		background: $sonar;
-		box-shadow: 0 0 12px rgba($sonar, 0.45);
-	}
-
-	.gauge__over {
-		background: $flare;
-		box-shadow: 0 0 12px rgba($flare, 0.45);
-	}
-
-	.gauge__under {
-		border: 1px dashed $amber;
-		background: rgba($amber, 0.08);
-	}
-
-	.gauge__target {
-		position: absolute;
-		top: -6px;
-		bottom: -6px;
-		width: 2px;
-		margin-left: -1px;
-		background: $lavender;
-		box-shadow: 0 0 8px $lavender;
-		transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
 	.gauge__foot {

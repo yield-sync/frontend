@@ -1,13 +1,15 @@
 <template>
-	<div class="page">
+	<LandingHero v-if="!app.loggedIn"/>
+
+	<div v-else class="page">
 		<VTabs v-model="tab" class="hud-tabs mb-8" color="primary" density="comfortable">
-			<VTab v-if="app.loggedIn" value="portfolios">Portfolios</VTab>
+			<VTab value="portfolios">Portfolios</VTab>
 			<VTab value="news">Market news</VTab>
 			<VTab value="heatmap">Heatmap</VTab>
 		</VTabs>
 
 		<VTabsWindow v-model="tab">
-			<VTabsWindowItem v-if="app.loggedIn" value="portfolios">
+			<VTabsWindowItem value="portfolios">
 				<PortfolioReadAll/>
 			</VTabsWindowItem>
 
@@ -27,17 +29,25 @@
 </template>
 
 <script setup>
-	import { ref } from "vue";
+	import { defineAsyncComponent, ref } from "vue";
 
+	import LandingHero from "@/components/LandingHero.vue";
 	import PortfolioReadAll from "@/components/portfolio/PortfolioReadAll.vue";
-	import TradingViewWidgetHeatMap from "@/components/tradingview-widgets/TradingViewWidgetHeatMap.vue";
-	import TradingViewWidgetNews from "@/components/tradingview-widgets/TradingViewWidgetNews.vue";
+	// Only logged-in users see the market widgets, so load them on demand
+	const TradingViewWidgetHeatMap = defineAsyncComponent(() =>
+	{
+		return import("@/components/tradingview-widgets/TradingViewWidgetHeatMap.vue");
+	});
+	const TradingViewWidgetNews = defineAsyncComponent(() =>
+	{
+		return import("@/components/tradingview-widgets/TradingViewWidgetNews.vue");
+	});
 	import useAppStore from "@/stores/App";
 
 
 	const app = useAppStore();
 
-	const tab = ref(app.loggedIn ? "portfolios" : "news");
+	const tab = ref("portfolios");
 </script>
 
 <style scoped lang="scss">
