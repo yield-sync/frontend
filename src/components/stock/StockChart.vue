@@ -43,16 +43,15 @@
 	import { errorMessage, getCandles } from "@/api";
 	import StockChartLine from "./StockChartLine.vue";
 	import StockChartCandle from "./StockChartCandle.vue";
-	import useStockStore from "../../stores/Stock";
-	import useStockCandleStore from "../../stores/StockCandle";
 
 
+	/**
+	* update:candles fires with { interval, candles } after each load, so the page can show the latest price and the
+	* change over the window from the same data the chart draws
+	*/
 	const emit = defineEmits([
-		"update:interval",
+		"update:candles",
 	]);
-
-	const stockStore = useStockStore();
-	const stockCandleStore = useStockCandleStore();
 
 	const loading = ref(true);
 	const chartType = ref("line");
@@ -81,8 +80,8 @@
 
 
 	/**
-	* Server candles (oldest first) -> chart candles, newest first. The line chart, price and % change read index 0 as
-	* the latest candle.
+	* Server candles (oldest first) -> chart candles, newest first. The line chart and the page read index 0 as the latest
+	* candle.
 	*/
 	const convertCandles = (data) =>
 	{
@@ -118,13 +117,9 @@
 		requestError.value = "";
 		selectedCandleInterval.value = interval;
 
-		emit("update:interval", interval);
-
 		try
 		{
 			candles.value = convertCandles(await getCandles(props.cik, timeframe, count));
-
-			stockCandleStore.addStockCandle(interval, props.cik, candles.value);
 		}
 		catch (error)
 		{
@@ -135,18 +130,12 @@
 		}
 
 		loading.value = false;
+
+		emit("update:candles", { interval, candles: candles.value });
 	};
 
 	onMounted(async () =>
 	{
-		if (!stockStore.stock[props.cik])
-		{
-			requestError.value = `Stock not found with cik "${props.cik}".`;
-			loading.value = false;
-
-			return;
-		}
-
 		await changeCandleInterval(selectedCandleInterval.value);
 	});
 </script>

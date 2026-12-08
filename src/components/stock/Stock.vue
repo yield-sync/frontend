@@ -7,7 +7,7 @@
 		<template v-else>
 			<header class="quote">
 				<div class="quote__id">
-					<div class="quote__ticker hud-ticker">{{ stock.symbol ?? "No ticker" }}</div>
+					<div v-if="stock.symbol" class="quote__ticker hud-ticker">{{ stock.symbol }}</div>
 					<h1 class="quote__name">
 						<a
 							v-if="websiteUrl(stock.website)"
@@ -18,105 +18,72 @@
 						<template v-else>{{ stock.name }}</template>
 					</h1>
 					<ul class="quote__facts hud-muted">
-						<li>{{ stock.sector }}</li>
-						<li>{{ stock.industry }}</li>
+						<li v-if="known(stock.sector)">{{ stock.sector }}</li>
+						<li v-if="known(stock.industry)">{{ stock.industry }}</li>
 						<li v-if="stock.exchange">{{ stock.exchange }}</li>
 						<li class="hud-num">CIK {{ stock.cik }}</li>
 					</ul>
 				</div>
 
-				<div class="quote__price">
-					<div class="quote__last hud-num">${{ currentPrice().toFixed(2) }}</div>
-					<div class="quote__change hud-num" :class="computeChange() >= 0 ? 'text-up' : 'text-down'">
-						{{ computeChange() >= 0 ? "+" : "" }}{{ Number(computeChange()).toFixed(2) }}%
-						<span class="hud-muted">over {{ selectedInterval || "1m" }} window</span>
+				<div v-if="lastPrice" class="quote__price">
+					<div class="quote__last hud-num">{{ money(lastPrice.price) }}</div>
+					<div v-if="windowChange !== null" class="quote__change hud-num" :class="windowChange >= 0 ? 'text-up' : 'text-down'">
+						{{ windowChange >= 0 ? "+" : "" }}{{ windowChange.toFixed(2) }}%
+						<span class="hud-muted">over the {{ chartInterval }} chart</span>
 					</div>
+					<div class="quote__asof hud-muted">as of {{ lastPrice.at.toLocaleString() }}</div>
 				</div>
 			</header>
 
-			<div class="main">
+			<div class="main" :class="{ 'main--solo': stats.length === 0 }">
 				<section class="hud-panel main__chart">
-					<StockChart :cik="stock.cik" @update:interval="selectedInterval = $event"/>
+					<StockChart :cik="stock.cik" @update:candles="onCandles"/>
 				</section>
 
-				<aside class="hud-panel stats" aria-label="Key stats">
+				<aside v-if="stats.length > 0" class="hud-panel stats" aria-label="Key stats">
 					<dl>
-						<div class="stats__row">
-							<dt>Trailing P/E</dt>
-							<dd class="hud-num">{{ Number(computeTPE()) > 0 ? computeTPE() : "—" }}</dd>
-						</div>
-						<div class="stats__row">
-							<dt>Market cap</dt>
-							<dd class="hud-num">{{ sharesOutstanding() > 0 ? compactMoney(currentPrice() * sharesOutstanding()) : "—" }}</dd>
-						</div>
-						<div class="stats__row">
-							<dt>Shares outstanding</dt>
-							<dd class="hud-num">{{ sharesOutstanding() > 0 ? compact(sharesOutstanding()) : "—" }}</dd>
-						</div>
-						<div class="stats__row">
-							<dt>IPO date</dt>
-							<dd class="hud-num">{{ stock.ipo_date ?? "—" }}</dd>
-						</div>
-						<div class="stats__row">
-							<dt>Employees</dt>
-							<dd class="hud-num">{{ stock.full_time_employees > 0 ? stock.full_time_employees.toLocaleString() : "—" }}</dd>
-						</div>
-						<div class="stats__row">
-							<dt>CEO</dt>
-							<dd>{{ stock.ceo ?? "—" }}</dd>
+						<div v-for="row in stats" :key="row.label" class="stats__row">
+							<dt>{{ row.label }}</dt>
+							<dd :class="{ 'hud-num': row.numeric }">{{ row.value }}</dd>
 						</div>
 					</dl>
 				</aside>
 			</div>
 
-			<div v-if="stockEarnings.length > 0" class="pair">
-				<section class="hud-panel">
+			<div v-if="hasEps || hasRevenue" class="pair" :class="{ 'pair--solo': !(hasEps && hasRevenue) }">
+				<section v-if="hasEps" class="hud-panel">
 					<h2 class="hud-section-title">Earnings per share</h2>
-					<p class="hud-section-sub">Reported in SEC filings, against analyst estimates.</p>
+					<p class="hud-section-sub">{{ earningsSubtitle("eps") }}</p>
 					<div class="pair__chart">
 						<StockChartEarnings :earnings="[...stockEarnings].reverse()"/>
 					</div>
 				</section>
 
-				<section class="hud-panel">
+				<section v-if="hasRevenue" class="hud-panel">
 					<h2 class="hud-section-title">Revenue</h2>
-					<p class="hud-section-sub">Reported in SEC filings, against analyst estimates.</p>
+					<p class="hud-section-sub">{{ earningsSubtitle("revenue") }}</p>
 					<div class="pair__chart">
 						<StockChartRevenue :earnings="[...stockEarnings].reverse()"/>
 					</div>
 				</section>
 			</div>
 
-			<p v-else class="hud-muted mt-8">No earnings reported yet.</p>
-
-			<div class="pair">
-				<section class="hud-panel">
+			<div v-if="stock.description || profile.length > 0" class="pair" :class="{ 'pair--solo': !(stock.description && profile.length > 0) }">
+				<section v-if="stock.description" class="hud-panel">
 					<h2 class="hud-section-title">About</h2>
-					<p class="about">{{ stock.description || "No description available." }}</p>
+					<p class="about">{{ stock.description }}</p>
 				</section>
 
-				<section class="hud-panel">
+				<section v-if="profile.length > 0" class="hud-panel">
 					<h2 class="hud-section-title">Company profile</h2>
 					<dl class="profile">
-						<dt>Headquarters</dt>
-						<dd>{{ formatAddress(stock.business_address) || "—" }}</dd>
-						<dt>Phone</dt>
-						<dd class="hud-num">{{ stock.phone ?? "—" }}</dd>
-						<dt>Website</dt>
-						<dd>
-							<a v-if="websiteUrl(stock.website)" :href="websiteUrl(stock.website)" target="_blank" rel="noopener">
-								{{ stock.website }}
-							</a>
-							<template v-else>—</template>
-						</dd>
-						<dt>Other tickers</dt>
-						<dd class="hud-num">
-							{{
-								stock.tickers.filter((t) => t.ticker !== stock.symbol).map((t) => t.ticker).join(", ") || "—"
-							}}
-						</dd>
-						<dt>Profile updated</dt>
-						<dd class="hud-num">{{ new Date(stock.updated_at).toLocaleString() }}</dd>
+						<template v-for="row in profile" :key="row.label">
+							<dt>{{ row.label }}</dt>
+							<dd :class="{ 'hud-num': row.numeric }">
+								<a v-if="row.href" :href="row.href" target="_blank" rel="noopener">{{ row.value }}</a>
+								<template v-else>{{ row.value }}</template>
+							</dd>
+						</template>
 					</dl>
 				</section>
 			</div>
@@ -125,22 +92,16 @@
 </template>
 
 <script setup>
-	import {
-		ref, onMounted, watch
-	} from "vue";
+	import { computed, onMounted, ref, watch } from "vue";
 	import { useRoute } from "vue-router";
 
-	import { errorMessage, getStock as apiGetStock } from "@/api";
+	import { errorMessage, getCandles, getStock as apiGetStock } from "@/api";
 	import StockChart from "./StockChart.vue";
 	import StockChartEarnings from "./StockChartEarnings.vue";
 	import StockChartRevenue from "./StockChartRevenue.vue";
-	import useStockStore from "../../stores/Stock";
-	import useStockCandleStore from "../../stores/StockCandle";
 
 
 	const route = useRoute();
-	const stockStore = useStockStore();
-	const stockCandleStore = useStockCandleStore();
 
 	const props = defineProps({
 		cik: [
@@ -149,26 +110,32 @@
 		]
 	});
 
-	const cik = ref(props.cik);
-	const stock = ref();
+	const stock = ref(null);
 	const stockEarnings = ref([
 	]);
 	const requestError = ref("");
 	const loading = ref(true);
-	const selectedInterval = ref("");
+
+	/** Newest close we have: { price, at } or null */
+	const lastPrice = ref(null);
+
+	/** Candles the chart is showing (newest first) and their interval label */
+	const chartCandles = ref([
+	]);
+	const chartInterval = ref("");
 
 
 	/**
-	* Latest 1m close if candles are loaded, otherwise the price from the last profile refresh
+	* A field is shown only when it holds real data. "Other" is the placeholder sector/industry new stocks get.
 	*/
-	const currentPrice = () =>
+	const known = (value) =>
 	{
-		return Number(stockCandleStore.stockCandle1m?.[stock.value.cik]?.[0]?.c ?? stock.value.price_on_refresh);
+		return value !== null && value !== undefined && value !== "" && value !== "Other";
 	};
 
-	const sharesOutstanding = () =>
+	const money = (n) =>
 	{
-		return Number(stock.value?.latest_facts?.shares_outstanding?.value ?? 0);
+		return Number(n).toLocaleString("en-US", { style: "currency", currency: "USD" });
 	};
 
 	const compact = (n) =>
@@ -210,89 +177,260 @@
 			address.street2,
 			cityLine,
 			address.country,
-		].filter(Boolean).join(" ");
+		].filter(Boolean).join(", ");
 	};
 
-	const computeChange = () =>
+	const sharesOutstanding = computed(() =>
 	{
-		let candlesArray;
+		const value = Number(stock.value?.latest_facts?.shares_outstanding?.value ?? 0);
 
-		switch (selectedInterval.value)
+		return value > 0 ? value : null;
+	});
+
+	/**
+	* Change from the oldest open to the newest close of the candles on the chart
+	*/
+	const windowChange = computed(() =>
+	{
+		const candles = chartCandles.value;
+
+		if (candles.length < 2) return null;
+
+		const oldest = candles[candles.length - 1].o;
+		const latest = candles[0].c;
+
+		if (!(oldest > 0)) return null;
+
+		return (latest / oldest - 1) * 100;
+	});
+
+	const hasEps = computed(() =>
+	{
+		return stockEarnings.value.some((e) =>
 		{
-			case "1m":
-				candlesArray = "stockCandle1m";
-				break;
-			case "3m":
-				candlesArray = "stockCandle3m";
-				break;
-			case "5m":
-				candlesArray = "stockCandle5m";
-				break;
-			case "15m":
-				candlesArray = "stockCandle15m";
-				break;
-			case "1h":
-				candlesArray = "stockCandle1h";
-				break;
-			case "1d":
-				candlesArray = "stockCandle1d";
-				break;
-			default:
-				return 0;
-		}
+			return e.eps_actual !== null || e.eps_estimated !== null;
+		});
+	});
 
-		// Candles are stored newest first
-		const candles = stockCandleStore[candlesArray]?.[stock.value.cik];
-
-		if (candles && candles.length > 0)
+	const hasRevenue = computed(() =>
+	{
+		return stockEarnings.value.some((e) =>
 		{
-			const oldest = candles[candles.length - 1].o;
-			const latest = candles[0].c;
+			return e.revenue_actual !== null || e.revenue_estimated !== null;
+		});
+	});
 
-			return Number((latest / oldest - 1) * 100);
-		}
+	/**
+	* Say only what the chart contains: filings, estimates, or both
+	*/
+	const earningsSubtitle = (field) =>
+	{
+		const actual = stockEarnings.value.some((e) =>
+		{
+			return e[`${field}_actual`] !== null;
+		});
 
-		return 0;
+		const estimated = stockEarnings.value.some((e) =>
+		{
+			return e[`${field}_estimated`] !== null;
+		});
+
+		if (actual && estimated) return "Reported in SEC filings, against analyst estimates.";
+
+		return actual ? "Reported in SEC filings." : "Analyst estimates.";
 	};
 
-	const computeTPE = () =>
+	/**
+	* Trailing P/E from the latest reported EPS, annualized (x4). Null without a price or positive EPS.
+	*/
+	const trailingPe = computed(() =>
 	{
-		/**
-		* @developer Notes
-		* TTM = Trailing Twelve Months
-		* P/E = Price to Earnings Ratio
-		* TPE = Trailing P/E Ratio
-		*
-		* Uses the latest reported (actual) EPS annualized (x4). Rows with only an estimate are skipped.
-		*/
-		const reported = (stockEarnings.value ?? []).filter((e) =>
+		if (!lastPrice.value) return null;
+
+		const reported = stockEarnings.value.find((e) =>
 		{
 			return e.eps_actual !== null && e.eps_actual !== undefined;
 		});
 
-		if (reported.length === 0) return 0;
+		if (!reported) return null;
 
-		const annualEps = Number(reported[0].eps_actual) * 4;
+		const annualEps = Number(reported.eps_actual) * 4;
 
-		if (annualEps <= 0) return 0;
+		if (annualEps <= 0) return null;
 
-		return Number(currentPrice() / annualEps).toFixed(2);
+		return lastPrice.value.price / annualEps;
+	});
+
+	const stats = computed(() =>
+	{
+		const s = stock.value;
+
+		if (!s) return [
+		];
+
+		const rows = [
+		];
+
+		if (trailingPe.value !== null)
+		{
+			rows.push({ label: "Trailing P/E", value: trailingPe.value.toFixed(2), numeric: true });
+		}
+
+		if (lastPrice.value && sharesOutstanding.value)
+		{
+			rows.push({
+				label: "Market cap",
+				value: compactMoney(lastPrice.value.price * sharesOutstanding.value),
+				numeric: true,
+			});
+		}
+
+		if (sharesOutstanding.value)
+		{
+			rows.push({ label: "Shares outstanding", value: compact(sharesOutstanding.value), numeric: true });
+		}
+
+		for (const [label, fact] of [
+			[
+				"Total assets",
+				s.latest_facts?.assets,
+			],
+			[
+				"Total liabilities",
+				s.latest_facts?.liabilities,
+			],
+		])
+		{
+			if (fact && fact.value !== null)
+			{
+				rows.push({ label, value: compactMoney(fact.value), numeric: true });
+			}
+		}
+
+		if (s.ipo_date)
+		{
+			rows.push({ label: "IPO date", value: s.ipo_date, numeric: true });
+		}
+
+		if (s.full_time_employees > 0)
+		{
+			rows.push({ label: "Employees", value: s.full_time_employees.toLocaleString(), numeric: true });
+		}
+
+		if (s.ceo)
+		{
+			rows.push({ label: "CEO", value: s.ceo, numeric: false });
+		}
+
+		return rows;
+	});
+
+	const profile = computed(() =>
+	{
+		const s = stock.value;
+
+		if (!s) return [
+		];
+
+		const rows = [
+		];
+
+		const headquarters = formatAddress(s.business_address);
+
+		if (headquarters)
+		{
+			rows.push({ label: "Headquarters", value: headquarters });
+		}
+
+		const mailing = formatAddress(s.mailing_address);
+
+		if (mailing && mailing !== headquarters)
+		{
+			rows.push({ label: "Mailing address", value: mailing });
+		}
+
+		if (s.phone)
+		{
+			rows.push({ label: "Phone", value: s.phone, numeric: true });
+		}
+
+		if (websiteUrl(s.website))
+		{
+			rows.push({ label: "Website", value: s.website, href: websiteUrl(s.website) });
+		}
+
+		const otherTickers = s.tickers.filter((t) =>
+		{
+			return t.ticker !== s.symbol;
+		}).map((t) =>
+		{
+			return t.ticker;
+		}).join(", ");
+
+		if (otherTickers)
+		{
+			rows.push({ label: "Other tickers", value: otherTickers, numeric: true });
+		}
+
+		if (s.sic)
+		{
+			rows.push({ label: "SIC code", value: s.sic, numeric: true });
+		}
+
+		return rows;
+	});
+
+	const onCandles = ({ interval, candles }) =>
+	{
+		chartInterval.value = interval;
+		chartCandles.value = candles;
 	};
 
-	const getStock = async () =>
+	/**
+	* Newest close: the latest minute candle, or the latest daily candle when no minute candles are kept
+	*/
+	const loadLastPrice = async (cik) =>
+	{
+		lastPrice.value = null;
+
+		for (const timeframe of [
+			1,
+			1440,
+		])
+		{
+			try
+			{
+				const [candle] = await getCandles(cik, timeframe, 1);
+
+				if (candle && Number(candle.close) > 0)
+				{
+					lastPrice.value = { price: Number(candle.close), at: new Date(candle.end) };
+
+					return;
+				}
+			}
+			catch
+			{
+				// No price is shown when candles cannot be read
+			}
+		}
+	};
+
+	const getStock = async (cik) =>
 	{
 		loading.value = true;
+		requestError.value = "";
+		stock.value = null;
+		lastPrice.value = null;
+		chartCandles.value = [
+		];
 
 		try
 		{
-			const response = await apiGetStock(String(cik.value));
+			const response = await apiGetStock(String(cik));
 
 			stockEarnings.value = response.earnings;
-
-			// Keyed by the stored CIK (unpadded) so the chart finds it whatever form the URL used
-			stockStore.addStock(response.stock.cik, response.stock);
-
-			stock.value = stockStore.stock[response.stock.cik];
+			stock.value = response.stock;
 		}
 		catch (error)
 		{
@@ -300,17 +438,18 @@
 		}
 
 		loading.value = false;
+
+		if (stock.value)
+		{
+			await loadLastPrice(stock.value.cik);
+		}
 	};
 
 	onMounted(async () =>
 	{
-		requestError.value = null;
-		stock.value = null;
-
-		await getStock();
+		await getStock(props.cik);
 	});
 
-	// 🔁 Watch route change
 	watch(
 		() =>
 		{
@@ -320,11 +459,7 @@
 		{
 			if (!newCik) return;
 
-			cik.value = newCik;
-			requestError.value = null;
-			stock.value = null;
-
-			await getStock();
+			await getStock(newCik);
 		}
 	);
 </script>
@@ -392,6 +527,11 @@
 		line-height: 1;
 	}
 
+	.quote__asof {
+		font-size: 0.75rem;
+		margin-top: 6px;
+	}
+
 	.quote__change {
 		font-weight: 500;
 		margin-top: 8px;
@@ -408,11 +548,16 @@
 		gap: 20px;
 	}
 
+	.main--solo {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.main__chart {
 		padding: 20px;
 	}
 
 	.stats {
+		align-self: start;
 		padding: 8px 20px;
 
 		dl {
@@ -448,6 +593,10 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 20px;
 		margin-top: 20px;
+	}
+
+	.pair--solo {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.pair__chart {

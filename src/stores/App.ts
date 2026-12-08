@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 
 import {
-	API_BASE_URL,
 	clearToken,
 	getSectors,
 	getStatus,
@@ -13,7 +12,6 @@ import type { Portfolio } from "@/api";
 
 
 type State = {
-	baseAPIURL: string,
 	loggedIn: boolean,
 	portfolios: Portfolio[],
 	sectors: string[],
@@ -40,8 +38,6 @@ export default defineStore<"App", State, Getters, Actions>(
 		state: () =>
 		{
 			return {
-				baseAPIURL: API_BASE_URL,
-
 				loggedIn: !!getToken(),
 				portfolios: [
 				],

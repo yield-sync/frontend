@@ -1,5 +1,5 @@
 /**
-* Client for the Yield Sync API (server-v2).
+* Client for the Yield Sync API.
 *
 * @dev Every request goes through one axios instance that adds the stored token as a Bearer header. The server answers
 * errors as { "error": "message" }; use errorMessage() to show them.
@@ -17,7 +17,7 @@ export const API_BASE_URL: string = import.meta.env.MODE === "development" ? "ht
 const TOKEN_KEY = "authToken";
 
 
-/* Types (mirror server-v2 responses) */
+/* Types (mirror server responses) */
 
 export type User = {
 	id: number,
@@ -43,7 +43,7 @@ export type Position = {
 	exchange: string | null,
 	cik: string | null,
 	coingecko_id: string | null,
-	/** Security price from the last refresh; null for cryptocurrencies */
+	/** Last known price; null when there is none (cryptocurrencies, or a stock nothing has priced yet) */
 	price: number | null,
 	balance: number,
 	percent_allocation: number,
@@ -119,7 +119,6 @@ export type Stock = {
 	description: string | null,
 	business_address: Address,
 	mailing_address: Address,
-	price_on_refresh: number,
 	latest_facts: {
 		shares_outstanding: Fact | null,
 		assets: Fact | null,
@@ -338,7 +337,18 @@ export async function createPortfolio(name: string): Promise<Portfolio>
 
 export async function getPortfolio(id: number | string): Promise<PortfolioDetail>
 {
-	return (await http.get<PortfolioDetail>(`/portfolio/${id}`)).data;
+	const detail: PortfolioDetail = (await http.get<PortfolioDetail>(`/portfolio/${id}`)).data;
+
+	// The server reports an unpriced stock as 0; treat it as no price so it is not shown or summed as $0
+	for (const position of detail.positions)
+	{
+		if (position.price !== null && !(Number(position.price) > 0))
+		{
+			position.price = null;
+		}
+	}
+
+	return detail;
 }
 
 export async function renamePortfolio(id: number | string, name: string): Promise<Portfolio>

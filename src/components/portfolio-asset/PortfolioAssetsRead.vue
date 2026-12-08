@@ -15,9 +15,11 @@
 						<th>Sector</th>
 						<th class="num">Target</th>
 						<th class="num">Balance</th>
-						<th class="num">Price</th>
-						<th class="num">Value</th>
-						<th class="num" title="Share of total value">Share of value</th>
+						<template v-if="hasPriced">
+							<th class="num">Price</th>
+							<th class="num">Value</th>
+							<th class="num" title="Share of total value">Share of value</th>
+						</template>
 						<th><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
@@ -31,7 +33,7 @@
 									:to="`/stock/${a.cik}`"
 									class="asset"
 								>
-									<span class="hud-ticker">{{ a.symbol ?? "—" }}</span>
+									<span v-if="a.symbol" class="hud-ticker">{{ a.symbol }}</span>
 									<span class="asset__name">{{ a.name }}</span>
 								</RouterLink>
 								<RouterLink
@@ -39,7 +41,7 @@
 									:to="`/cryptocurrency/${a.coingecko_id}`"
 									class="asset"
 								>
-									<span class="hud-ticker">{{ (a.symbol ?? "—").toUpperCase() }}</span>
+									<span v-if="a.symbol" class="hud-ticker">{{ a.symbol.toUpperCase() }}</span>
 									<span class="asset__name">{{ a.name }}</span>
 								</RouterLink>
 							</td>
@@ -49,9 +51,11 @@
 							</td>
 							<td class="num hud-num target">{{ pct(a.percent_allocation) }}</td>
 							<td class="num hud-num">{{ Number(a.balance).toLocaleString(undefined, { maximumFractionDigits: 8 }) }}</td>
-							<td class="num hud-num">{{ a.price === null ? "—" : money(a.price) }}</td>
-							<td class="num hud-num">{{ positionValue(a) === null ? "—" : money(positionValue(a)) }}</td>
-							<td class="num hud-num actual">{{ actualPercent(a) === null ? "—" : pct(actualPercent(a)) }}</td>
+							<template v-if="hasPriced">
+								<td class="num hud-num">{{ a.price === null ? "—" : money(a.price) }}</td>
+								<td class="num hud-num">{{ positionValue(a) === null ? "—" : money(positionValue(a)) }}</td>
+								<td class="num hud-num actual">{{ actualPercent(a) === null ? "—" : pct(actualPercent(a)) }}</td>
+							</template>
 							<td class="actions">
 								<VBtn
 									:icon="editingId === a.id ? 'mdi-chevron-up' : 'mdi-pencil-outline'"
@@ -65,7 +69,7 @@
 						</tr>
 
 						<tr v-if="editingId === a.id" class="edit-row">
-							<td colspan="8">
+							<td :colspan="hasPriced ? 8 : 5">
 								<form class="edit" @submit.prevent="updatePorfolioAsset(a)" novalidate>
 									<VTextField
 										v-model="draft.percent_allocation"
@@ -110,7 +114,7 @@
 			</table>
 		</div>
 
-		<p v-if="hasUnpriced" class="hud-muted note">
+		<p v-if="hasPriced && hasUnpriced" class="hud-muted note">
 			Holdings without a price are left out of the total value and the actual share.
 		</p>
 	</section>
@@ -172,7 +176,7 @@
 	};
 
 	/**
-	* balance * price, or null when the asset has no price (cryptocurrencies)
+	* balance * price, or null when the asset has no price
 	*/
 	const positionValue = (a) =>
 	{
@@ -189,6 +193,14 @@
 
 		return value / props.totalPortfolioValue * 100;
 	};
+
+	const hasPriced = computed(() =>
+	{
+		return props.portfolioAssets.some((a) =>
+		{
+			return a.price !== null;
+		});
+	});
 
 	const hasUnpriced = computed(() =>
 	{

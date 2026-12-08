@@ -14,7 +14,7 @@
 			/>
 
 			<dl class="readout">
-				<div class="readout__item">
+				<div v-if="hasPricedHolding" class="readout__item">
 					<dt>Total value</dt>
 					<dd class="hud-num">{{ formatMoney(totalPortfolioValue) }}</dd>
 				</div>
@@ -125,7 +125,7 @@
 
 
 	/**
-	* Sum of balance * price. Cryptocurrency positions have no price yet and count as 0.
+	* Sum of balance * price over the holdings that have a price
 	*/
 	const computePortfolioBalance = (assets) =>
 	{
@@ -133,11 +133,22 @@
 
 		for (let i = 0; i < assets.length; i++)
 		{
-			totalValue += Number(assets[i].balance) * Number(assets[i].price ?? 0);
+			if (assets[i].price !== null)
+			{
+				totalValue += Number(assets[i].balance) * Number(assets[i].price);
+			}
 		}
 
 		return totalValue;
 	};
+
+	const hasPricedHolding = computed(() =>
+	{
+		return portfolioAssets.value.some((a) =>
+		{
+			return a.price !== null;
+		});
+	});
 
 	/** Sector drift within this many points counts as on target */
 	const ON_TARGET_TOLERANCE = 1;

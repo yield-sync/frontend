@@ -1,39 +1,27 @@
-# frontend-v1-emp
+# Yield Sync Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3 + Vuetify frontend for Yield Sync. It talks only to the Yield Sync API server (`/api`); see the server's
+`API.md` for the endpoints.
 
-## Recommended IDE Setup
+The UI shows what the database has and leaves out what it does not: a field with no data is hidden rather than shown as
+a dash or a zero. Prices come from the newest candle the candle-generator stored.
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
+## Develop
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
+npm run dev          # Vite on :5173, calls the API at http://localhost:5000
+npm run type-check
 npm run build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+## Run in production
 
-```sh
-npm run lint
-```
+`npm start` runs `server.js`, which serves `dist/` and forwards `/api` to the API server.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `4173` | Port to listen on |
+| `BACKEND_URL` | `http://localhost:5000` | API server origin, e.g. `http://${{server.RAILWAY_PRIVATE_DOMAIN}}:8080` on Railway |
+
+The API server can also serve `dist/` itself (`APP__FRONTEND_DIR`), which removes the need for this proxy.
