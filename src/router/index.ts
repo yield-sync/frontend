@@ -4,6 +4,7 @@ import CryptocurrencyView from "@/views/CryptocurrencyView.vue";
 import HomeView from "@/views/HomeView.vue";
 import LoginView from "@/views/LoginView.vue";
 import PortfolioView from "@/views/PortfolioView.vue";
+import RegisterView from "@/views/RegisterView.vue";
 import SearchCryptocurrencyView from "@/views/SearchCryptocurrencyView.vue";
 import StockView from "@/views/StockView.vue";
 
@@ -25,6 +26,11 @@ export default createRouter({
 			path: "/login",
 			name: "login",
 			component: LoginView
+		},
+		{
+			path: "/register",
+			name: "register",
+			component: RegisterView
 		},
 		{
 			path: "/portfolio/:id",

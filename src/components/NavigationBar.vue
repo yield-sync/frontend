@@ -11,9 +11,15 @@
 			</div>
 
 			<div class="topbar__auth">
-				<RouterLink v-if="!app.loggedIn" to="/login" class="text-decoration-none">
-					<VBtn color="primary" variant="flat" size="small">Log in</VBtn>
-				</RouterLink>
+				<template v-if="!app.loggedIn">
+					<RouterLink to="/register" class="text-decoration-none">
+						<VBtn variant="text" size="small" class="text-medium-emphasis">Sign up</VBtn>
+					</RouterLink>
+
+					<RouterLink to="/login" class="text-decoration-none">
+						<VBtn color="primary" variant="flat" size="small">Log in</VBtn>
+					</RouterLink>
+				</template>
 
 				<VBtn v-else @click="logOut" variant="text" size="small" class="text-medium-emphasis">
 					Log out

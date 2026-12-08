@@ -49,6 +49,11 @@
 
 				<p v-if="loginMessage" class="hud-alert hud-alert--ok mt-4" role="status">{{ loginMessage }}</p>
 				<p v-if="loginError" class="hud-alert mt-4" role="alert">{{ loginError }}</p>
+
+				<p class="hud-muted login__switch">
+					New here?
+					<RouterLink to="/register">Create an account</RouterLink>
+				</p>
 			</template>
 		</section>
 	</div>
@@ -130,6 +135,12 @@
 		font-size: 1.5rem;
 		font-weight: 600;
 		margin-bottom: 6px;
+	}
+
+	.login__switch {
+		margin-top: 24px;
+		font-size: 0.875rem;
+		text-align: center;
 	}
 
 	.login__sub {
