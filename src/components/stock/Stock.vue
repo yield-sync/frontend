@@ -55,7 +55,7 @@
 					<h2 class="hud-section-title">Earnings per share</h2>
 					<p class="hud-section-sub">{{ earningsSubtitle("eps") }}</p>
 					<div class="pair__chart">
-						<StockChartEarnings :earnings="[...stockEarnings].reverse()"/>
+						<StockChartQuarterly :earnings="earningsOldestFirst" field="eps"/>
 					</div>
 				</section>
 
@@ -63,10 +63,57 @@
 					<h2 class="hud-section-title">Revenue</h2>
 					<p class="hud-section-sub">{{ earningsSubtitle("revenue") }}</p>
 					<div class="pair__chart">
-						<StockChartRevenue :earnings="[...stockEarnings].reverse()"/>
+						<StockChartQuarterly :earnings="earningsOldestFirst" field="revenue"/>
 					</div>
 				</section>
 			</div>
+
+			<section v-if="hasEps || hasRevenue" class="hud-panel results">
+				<h2 class="hud-section-title">Quarterly results</h2>
+				<p class="hud-section-sub">
+					Basic EPS and revenue for each quarter, from SEC filings. A fourth quarter is the annual report minus
+					the first three.
+				</p>
+
+				<div class="table-wrap">
+					<table class="hud-table">
+						<thead>
+							<tr>
+								<th>Quarter ending</th>
+								<th v-if="hasEps" class="num">EPS</th>
+								<th v-if="hasEpsEstimate" class="num">EPS est.</th>
+								<th v-if="hasRevenue" class="num">Revenue</th>
+								<th v-if="hasRevenueEstimate" class="num">Revenue est.</th>
+								<th v-if="hasRevenue" class="num">Change vs. a year earlier</th>
+								<th>Filing</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr v-for="(e, i) in stockEarnings" :key="e.report_date">
+								<td class="hud-num">{{ longDate(e.report_date) }}</td>
+								<td v-if="hasEps" class="num hud-num">{{ e.eps_actual === null ? "" : money(e.eps_actual) }}</td>
+								<td v-if="hasEpsEstimate" class="num hud-num hud-muted">
+									{{ e.eps_estimated === null ? "" : money(e.eps_estimated) }}
+								</td>
+								<td v-if="hasRevenue" class="num hud-num">
+									{{ e.revenue_actual === null ? "" : compactMoney(e.revenue_actual) }}
+								</td>
+								<td v-if="hasRevenueEstimate" class="num hud-num hud-muted">
+									{{ e.revenue_estimated === null ? "" : compactMoney(e.revenue_estimated) }}
+								</td>
+								<td v-if="hasRevenue" class="num hud-num" :class="changeClass(revenueYearOverYear(i))">
+									{{ revenueYearOverYear(i) === null ? "" : signedPercent(revenueYearOverYear(i)) }}
+								</td>
+								<td>
+									<a v-if="e.accession_number" :href="filingUrl(e.accession_number)" target="_blank" rel="noopener">
+										{{ e.accession_number }}
+									</a>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
 
 			<div v-if="stock.description || profile.length > 0" class="pair" :class="{ 'pair--solo': !(stock.description && profile.length > 0) }">
 				<section v-if="stock.description" class="hud-panel">
@@ -97,8 +144,7 @@
 
 	import { errorMessage, getCandles, getStock as apiGetStock } from "@/api";
 	import StockChart from "./StockChart.vue";
-	import StockChartEarnings from "./StockChartEarnings.vue";
-	import StockChartRevenue from "./StockChartRevenue.vue";
+	import StockChartQuarterly from "./StockChartQuarterly.vue";
 
 
 	const route = useRoute();
@@ -153,6 +199,29 @@
 		}).format(n);
 	};
 
+	const longDate = (date) =>
+	{
+		return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+	};
+
+	const signedPercent = (n) =>
+	{
+		return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+	};
+
+	const changeClass = (n) =>
+	{
+		if (n === null) return "";
+
+		return n >= 0 ? "text-up" : "text-down";
+	};
+
+	/** The filing's folder on EDGAR */
+	const filingUrl = (accessionNumber) =>
+	{
+		return `https://www.sec.gov/Archives/edgar/data/${stock.value.cik}/${accessionNumber.replaceAll("-", "")}/`;
+	};
+
 	const websiteUrl = (website) =>
 	{
 		if (!website) return null;
@@ -204,20 +273,83 @@
 		return (latest / oldest - 1) * 100;
 	});
 
-	const hasEps = computed(() =>
+	const hasField = (field) =>
 	{
 		return stockEarnings.value.some((e) =>
 		{
-			return e.eps_actual !== null || e.eps_estimated !== null;
+			return e[field] !== null && e[field] !== undefined;
 		});
+	};
+
+	const hasEps = computed(() => hasField("eps_actual") || hasField("eps_estimated"));
+	const hasRevenue = computed(() => hasField("revenue_actual") || hasField("revenue_estimated"));
+	const hasEpsEstimate = computed(() => hasField("eps_estimated"));
+	const hasRevenueEstimate = computed(() => hasField("revenue_estimated"));
+
+	const earningsOldestFirst = computed(() => [...stockEarnings.value].reverse());
+
+	/**
+	* Sum of the four newest reported quarters, or null unless there are four consecutive ones (each about three months
+	* after the next), so a gap never passes for a trailing twelve months
+	*/
+	const trailingTwelveMonths = (field) =>
+	{
+		const reported = stockEarnings.value.filter((e) =>
+		{
+			return e[field] !== null && e[field] !== undefined;
+		}).slice(0, 4);
+
+		if (reported.length < 4) return null;
+
+		for (let i = 1; i < reported.length; i++)
+		{
+			const days = (new Date(reported[i - 1].report_date) - new Date(reported[i].report_date)) / 86_400_000;
+
+			if (days < 70 || days > 110) return null;
+		}
+
+		return reported.reduce((sum, e) => sum + Number(e[field]), 0);
+	};
+
+	const epsTtm = computed(() => trailingTwelveMonths("eps_actual"));
+	const revenueTtm = computed(() => trailingTwelveMonths("revenue_actual"));
+
+	/**
+	* Revenue change against the same quarter a year earlier (four rows down, if that row is about a year older)
+	*/
+	const revenueYearOverYear = (index) =>
+	{
+		const current = stockEarnings.value[index];
+		const yearEarlier = stockEarnings.value[index + 4];
+
+		if (!yearEarlier || current.revenue_actual === null || !(Number(yearEarlier.revenue_actual) > 0)) return null;
+
+		const days = (new Date(current.report_date) - new Date(yearEarlier.report_date)) / 86_400_000;
+
+		if (days < 340 || days > 390) return null;
+
+		return (Number(current.revenue_actual) / Number(yearEarlier.revenue_actual) - 1) * 100;
+	};
+
+	const marketCap = computed(() =>
+	{
+		if (!lastPrice.value || !sharesOutstanding.value) return null;
+
+		return lastPrice.value.price * sharesOutstanding.value;
 	});
 
-	const hasRevenue = computed(() =>
+	/**
+	* Assets minus liabilities, only when both come from the same balance sheet date
+	*/
+	const bookValue = computed(() =>
 	{
-		return stockEarnings.value.some((e) =>
-		{
-			return e.revenue_actual !== null || e.revenue_estimated !== null;
-		});
+		const facts = stock.value?.latest_facts;
+
+		if (!facts?.assets || !facts?.liabilities) return null;
+
+		if (facts.assets.period_end !== facts.liabilities.period_end) return null;
+
+		return Number(facts.assets.value) - Number(facts.liabilities.value);
 	});
 
 	/**
@@ -240,27 +372,6 @@
 		return actual ? "Reported in SEC filings." : "Analyst estimates.";
 	};
 
-	/**
-	* Trailing P/E from the latest reported EPS, annualized (x4). Null without a price or positive EPS.
-	*/
-	const trailingPe = computed(() =>
-	{
-		if (!lastPrice.value) return null;
-
-		const reported = stockEarnings.value.find((e) =>
-		{
-			return e.eps_actual !== null && e.eps_actual !== undefined;
-		});
-
-		if (!reported) return null;
-
-		const annualEps = Number(reported.eps_actual) * 4;
-
-		if (annualEps <= 0) return null;
-
-		return lastPrice.value.price / annualEps;
-	});
-
 	const stats = computed(() =>
 	{
 		const s = stock.value;
@@ -271,18 +382,29 @@
 		const rows = [
 		];
 
-		if (trailingPe.value !== null)
+		if (marketCap.value)
 		{
-			rows.push({ label: "Trailing P/E", value: trailingPe.value.toFixed(2), numeric: true });
+			rows.push({ label: "Market cap", value: compactMoney(marketCap.value), numeric: true });
 		}
 
-		if (lastPrice.value && sharesOutstanding.value)
+		if (lastPrice.value && epsTtm.value > 0)
 		{
-			rows.push({
-				label: "Market cap",
-				value: compactMoney(lastPrice.value.price * sharesOutstanding.value),
-				numeric: true,
-			});
+			rows.push({ label: "P/E (TTM)", value: (lastPrice.value.price / epsTtm.value).toFixed(2), numeric: true });
+		}
+
+		if (epsTtm.value !== null)
+		{
+			rows.push({ label: "EPS (TTM)", value: money(epsTtm.value), numeric: true });
+		}
+
+		if (revenueTtm.value !== null)
+		{
+			rows.push({ label: "Revenue (TTM)", value: compactMoney(revenueTtm.value), numeric: true });
+		}
+
+		if (marketCap.value && revenueTtm.value > 0)
+		{
+			rows.push({ label: "Price / sales", value: (marketCap.value / revenueTtm.value).toFixed(2), numeric: true });
 		}
 
 		if (sharesOutstanding.value)
@@ -290,21 +412,35 @@
 			rows.push({ label: "Shares outstanding", value: compact(sharesOutstanding.value), numeric: true });
 		}
 
-		for (const [label, fact] of [
-			[
-				"Total assets",
-				s.latest_facts?.assets,
-			],
-			[
-				"Total liabilities",
-				s.latest_facts?.liabilities,
-			],
-		])
+		const facts = s.latest_facts ?? {};
+
+		if (facts.assets)
 		{
-			if (fact && fact.value !== null)
+			rows.push({ label: "Total assets", value: compactMoney(facts.assets.value), numeric: true });
+		}
+
+		if (facts.liabilities)
+		{
+			rows.push({ label: "Total liabilities", value: compactMoney(facts.liabilities.value), numeric: true });
+		}
+
+		if (bookValue.value !== null)
+		{
+			rows.push({ label: "Book value", value: compactMoney(bookValue.value), numeric: true });
+
+			if (marketCap.value && bookValue.value > 0)
 			{
-				rows.push({ label, value: compactMoney(fact.value), numeric: true });
+				rows.push({ label: "Price / book", value: (marketCap.value / bookValue.value).toFixed(2), numeric: true });
 			}
+		}
+
+		if (facts.assets || facts.liabilities)
+		{
+			rows.push({
+				label: "Balance sheet as of",
+				value: longDate((facts.assets ?? facts.liabilities).period_end),
+				numeric: true,
+			});
 		}
 
 		if (s.ipo_date)
@@ -553,6 +689,7 @@
 	}
 
 	.main__chart {
+		align-self: start;
 		padding: 20px;
 	}
 
@@ -601,6 +738,19 @@
 
 	.pair__chart {
 		height: 220px;
+	}
+
+	.results {
+		margin-top: 20px;
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		margin-top: 12px;
+	}
+
+	.num {
+		text-align: right;
 	}
 
 	.about {
