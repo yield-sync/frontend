@@ -4,6 +4,7 @@ import {
 	API_BASE_URL,
 	clearToken,
 	getSectors,
+	getStatus,
 	getToken,
 	listPortfolios,
 	onUnauthorized,
@@ -15,7 +16,9 @@ type State = {
 	baseAPIURL: string,
 	loggedIn: boolean,
 	portfolios: Portfolio[],
-	sectors: string[]
+	sectors: string[],
+	/** null until the server status has loaded (or when it could not be loaded) */
+	userCreationEnabled: boolean | null,
 }
 
 type Getters = {
@@ -25,6 +28,7 @@ type Actions = {
 	setLoggedIn(state: boolean): void,
 	logout(): void,
 	setSectors(): Promise<void>,
+	loadStatus(): Promise<void>,
 	getPortfolios(): Promise<void>
 	init(): void,
 }
@@ -43,6 +47,7 @@ export default defineStore<"App", State, Getters, Actions>(
 				],
 				sectors: [
 				],
+				userCreationEnabled: null,
 			};
 		},
 
@@ -76,6 +81,13 @@ export default defineStore<"App", State, Getters, Actions>(
 				this.sectors = sectors;
 			},
 
+			async loadStatus(): Promise<void>
+			{
+				const status = await getStatus();
+
+				this.userCreationEnabled = status.user_creation_enabled === true;
+			},
+
 			async getPortfolios(): Promise<void>
 			{
 				this.portfolios = await listPortfolios();
@@ -89,13 +101,16 @@ export default defineStore<"App", State, Getters, Actions>(
 					this.logout();
 				});
 
-				try
+				const [sectors, status] = await Promise.allSettled([this.setSectors(), this.loadStatus()]);
+
+				if (sectors.status === "rejected")
 				{
-					await this.setSectors();
+					console.error("[app-store] Failed to initialize sectors:", sectors.reason);
 				}
-				catch (e)
+
+				if (status.status === "rejected")
 				{
-					console.error("[app-store] Failed to initialize sectors:", e);
+					console.error("[app-store] Failed to load server status:", status.reason);
 				}
 			},
 		},

@@ -12,7 +12,7 @@
 
 			<div class="topbar__auth">
 				<template v-if="!app.loggedIn">
-					<RouterLink to="/register" class="text-decoration-none">
+					<RouterLink v-if="app.userCreationEnabled !== false" to="/register" class="text-decoration-none">
 						<VBtn variant="text" size="small" class="text-medium-emphasis">Sign up</VBtn>
 					</RouterLink>
 

@@ -287,6 +287,19 @@ function num(value: number | string): number
 
 /* Status */
 
+export type ServerStatus = {
+	name: string,
+	version: string,
+	timestamp: string,
+	/** Mirrors ENABLE_USER_CREATION on the server */
+	user_creation_enabled: boolean,
+};
+
+export async function getStatus(): Promise<ServerStatus>
+{
+	return (await http.get<ServerStatus>("")).data;
+}
+
 export async function getSectors(): Promise<string[]>
 {
 	return (await http.get<string[]>("/sector")).data;

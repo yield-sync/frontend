@@ -14,7 +14,8 @@ const SKIP_RESPONSE_HEADERS = new Set(["connection", "content-encoding", "conten
 
 async function proxyApi(req, res)
 {
-	const requestURL = `${BACKEND_URL}/api${req.url}`;
+	// originalUrl keeps the full path (/api, /api/user/login?...) exactly as the browser sent it
+	const requestURL = `${BACKEND_URL}${req.originalUrl}`;
 	const headers = {};
 
 	for (const [key, value] of Object.entries(req.headers))

@@ -10,6 +10,13 @@
 				<VBtn color="primary" variant="flat" block size="large" @click="router.push('/')">Go to portfolios</VBtn>
 			</template>
 
+			<template v-else-if="appStore.userCreationEnabled === false">
+				<h1 class="register__title">Sign-ups are closed</h1>
+				<p class="hud-muted register__sub">New accounts aren't being accepted right now. Check back later.</p>
+
+				<VBtn color="primary" variant="flat" block size="large" @click="router.push('/login')">Go to log in</VBtn>
+			</template>
+
 			<template v-else>
 				<h1 class="register__title">Create an account</h1>
 				<p class="hud-muted register__sub">Set up Yield Sync and start tracking your allocation.</p>
@@ -158,6 +165,12 @@
 		{
 			registerMessage.value = "";
 			registerError.value = errorMessage(error, "Could not create the account.");
+
+			// Sign-ups were turned off after the page loaded
+			if (error?.response?.status === 503)
+			{
+				appStore.userCreationEnabled = false;
+			}
 		}
 		finally
 		{
