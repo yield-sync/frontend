@@ -127,7 +127,12 @@
 						<template v-for="row in profile" :key="row.label">
 							<dt>{{ row.label }}</dt>
 							<dd :class="{ 'hud-num': row.numeric }">
-								<a v-if="row.href" :href="row.href" target="_blank" rel="noopener">{{ row.value }}</a>
+								<a
+									v-if="row.href"
+									:href="row.href"
+									:target="row.href.startsWith('http') ? '_blank' : undefined"
+									rel="noopener"
+								>{{ row.value }}</a>
 								<template v-else>{{ row.value }}</template>
 							</dd>
 						</template>
@@ -220,6 +225,28 @@
 	const filingUrl = (accessionNumber) =>
 	{
 		return `https://www.sec.gov/Archives/edgar/data/${stock.value.cik}/${accessionNumber.replaceAll("-", "")}/`;
+	};
+
+	/**
+	* Phone numbers are stored as digits only. US numbers (10 digits, or 11 starting with 1) become (408) 996-1010;
+	* anything else is shown as stored, since its country format is unknown.
+	*/
+	const formatPhone = (phone) =>
+	{
+		const digits = String(phone).replace(/\D/g, "");
+		const us = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+
+		if (us.length !== 10) return phone;
+
+		return `(${us.slice(0, 3)}) ${us.slice(3, 6)}-${us.slice(6)}`;
+	};
+
+	/** tel: link; US numbers get +1 so they dial from anywhere */
+	const phoneUrl = (phone) =>
+	{
+		const digits = String(phone).replace(/\D/g, "");
+
+		return digits.length === 10 ? `tel:+1${digits}` : `tel:+${digits}`;
 	};
 
 	const websiteUrl = (website) =>
@@ -487,7 +514,7 @@
 
 		if (s.phone)
 		{
-			rows.push({ label: "Phone", value: s.phone, numeric: true });
+			rows.push({ label: "Phone", value: formatPhone(s.phone), href: phoneUrl(s.phone), numeric: true });
 		}
 
 		if (websiteUrl(s.website))
