@@ -10,7 +10,7 @@ a dash or a zero. Prices come from the newest candle the candle-generator stored
 
 ```sh
 npm install
-npm run dev          # Vite on :5173, calls the API at http://localhost:5000
+npm run dev          # Vite on :5173, calls the API at http://localhost:8080
 npm run type-check
 npm run build
 ```
@@ -22,6 +22,6 @@ npm run build
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4173` | Port to listen on |
-| `BACKEND_URL` | `http://localhost:5000` | API server origin, e.g. `http://${{server.RAILWAY_PRIVATE_DOMAIN}}:8080` on Railway |
+| `BACKEND_URL` | `http://localhost:8080` | API server origin, e.g. `http://${{server.RAILWAY_PRIVATE_DOMAIN}}:8080` on Railway |
 
 The API server can also serve `dist/` itself (`APP__FRONTEND_DIR`), which removes the need for this proxy.

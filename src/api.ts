@@ -9,10 +9,10 @@ import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axio
 
 
 /**
-* Server origin. In development the API runs separately on port 5000; in production the frontend is served from the
+* Server origin. In development the API runs separately on port 8080; in production the frontend is served from the
 * same origin (server.js proxies /api), so requests stay relative.
 */
-export const API_BASE_URL: string = import.meta.env.MODE === "development" ? "http://localhost:5000" : "";
+export const API_BASE_URL: string = import.meta.env.MODE === "development" ? "http://localhost:8080" : "";
 
 const TOKEN_KEY = "authToken";
 
