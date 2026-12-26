@@ -68,10 +68,10 @@
 				</section>
 			</div>
 
-			<section v-if="hasEps || hasRevenue || hasNetIncome" class="hud-panel results">
+			<section v-if="hasEps || hasRevenue || hasNetIncome || hasCashFlow" class="hud-panel results">
 				<h2 class="hud-section-title">Quarterly results</h2>
 				<p class="hud-section-sub">
-					Basic EPS, revenue and net income for each quarter, from SEC filings. A fourth quarter is the annual report minus
+					Basic EPS, revenue, net income and operating cash flow for each quarter, from SEC filings. A fourth quarter is the annual report minus
 					the first three.
 				</p>
 
@@ -86,6 +86,7 @@
 								<th v-if="hasRevenueEstimate" class="num">Revenue est.</th>
 								<th v-if="hasRevenue" class="num">Change vs. a year earlier</th>
 								<th v-if="hasNetIncome" class="num">Net income</th>
+								<th v-if="hasCashFlow" class="num">Operating cash flow</th>
 								<th>Filing</th>
 							</tr>
 						</thead>
@@ -107,6 +108,9 @@
 								</td>
 								<td v-if="hasNetIncome" class="num hud-num" :class="{ 'text-down': e.net_income_actual < 0 }">
 									{{ e.net_income_actual == null ? "" : compactMoney(e.net_income_actual) }}
+								</td>
+								<td v-if="hasCashFlow" class="num hud-num" :class="{ 'text-down': e.operating_cash_flow_actual < 0 }">
+									{{ e.operating_cash_flow_actual == null ? "" : compactMoney(e.operating_cash_flow_actual) }}
 								</td>
 								<td>
 									<a v-if="e.accession_number" :href="filingUrl(e.accession_number)" target="_blank" rel="noopener">
@@ -315,6 +319,7 @@
 	const hasEps = computed(() => hasField("eps_actual") || hasField("eps_estimated"));
 	const hasRevenue = computed(() => hasField("revenue_actual") || hasField("revenue_estimated"));
 	const hasNetIncome = computed(() => hasField("net_income_actual"));
+	const hasCashFlow = computed(() => hasField("operating_cash_flow_actual"));
 	const hasEpsEstimate = computed(() => hasField("eps_estimated"));
 	const hasRevenueEstimate = computed(() => hasField("revenue_estimated"));
 
@@ -346,6 +351,7 @@
 	const epsTtm = computed(() => trailingTwelveMonths("eps_actual"));
 	const revenueTtm = computed(() => trailingTwelveMonths("revenue_actual"));
 	const netIncomeTtm = computed(() => trailingTwelveMonths("net_income_actual"));
+	const cashFlowTtm = computed(() => trailingTwelveMonths("operating_cash_flow_actual"));
 
 	/**
 	* Revenue change against the same quarter a year earlier (four rows down, if that row is about a year older)
@@ -438,6 +444,11 @@
 		if (netIncomeTtm.value !== null)
 		{
 			rows.push({ label: "Net income (TTM)", value: compactMoney(netIncomeTtm.value), numeric: true });
+		}
+
+		if (cashFlowTtm.value !== null)
+		{
+			rows.push({ label: "Operating cash flow (TTM)", value: compactMoney(cashFlowTtm.value), numeric: true });
 		}
 
 		if (marketCap.value && revenueTtm.value > 0)
