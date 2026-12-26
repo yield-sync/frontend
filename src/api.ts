@@ -133,6 +133,8 @@ export type Earnings = {
 	eps_actual: number | null,
 	revenue_estimated: number | null,
 	revenue_actual: number | null,
+	/** Negative for a loss */
+	net_income_actual: number | null,
 	accession_number: string | null,
 };
 
