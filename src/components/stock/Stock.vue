@@ -68,10 +68,10 @@
 				</section>
 			</div>
 
-			<section v-if="hasEps || hasRevenue" class="hud-panel results">
+			<section v-if="hasEps || hasRevenue || hasNetIncome" class="hud-panel results">
 				<h2 class="hud-section-title">Quarterly results</h2>
 				<p class="hud-section-sub">
-					Basic EPS and revenue for each quarter, from SEC filings. A fourth quarter is the annual report minus
+					Basic EPS, revenue and net income for each quarter, from SEC filings. A fourth quarter is the annual report minus
 					the first three.
 				</p>
 
@@ -85,6 +85,7 @@
 								<th v-if="hasRevenue" class="num">Revenue</th>
 								<th v-if="hasRevenueEstimate" class="num">Revenue est.</th>
 								<th v-if="hasRevenue" class="num">Change vs. a year earlier</th>
+								<th v-if="hasNetIncome" class="num">Net income</th>
 								<th>Filing</th>
 							</tr>
 						</thead>
@@ -103,6 +104,9 @@
 								</td>
 								<td v-if="hasRevenue" class="num hud-num" :class="changeClass(revenueYearOverYear(i))">
 									{{ revenueYearOverYear(i) === null ? "" : signedPercent(revenueYearOverYear(i)) }}
+								</td>
+								<td v-if="hasNetIncome" class="num hud-num" :class="{ 'text-down': e.net_income_actual < 0 }">
+									{{ e.net_income_actual == null ? "" : compactMoney(e.net_income_actual) }}
 								</td>
 								<td>
 									<a v-if="e.accession_number" :href="filingUrl(e.accession_number)" target="_blank" rel="noopener">
@@ -310,6 +314,7 @@
 
 	const hasEps = computed(() => hasField("eps_actual") || hasField("eps_estimated"));
 	const hasRevenue = computed(() => hasField("revenue_actual") || hasField("revenue_estimated"));
+	const hasNetIncome = computed(() => hasField("net_income_actual"));
 	const hasEpsEstimate = computed(() => hasField("eps_estimated"));
 	const hasRevenueEstimate = computed(() => hasField("revenue_estimated"));
 
@@ -340,6 +345,7 @@
 
 	const epsTtm = computed(() => trailingTwelveMonths("eps_actual"));
 	const revenueTtm = computed(() => trailingTwelveMonths("revenue_actual"));
+	const netIncomeTtm = computed(() => trailingTwelveMonths("net_income_actual"));
 
 	/**
 	* Revenue change against the same quarter a year earlier (four rows down, if that row is about a year older)
@@ -427,6 +433,11 @@
 		if (revenueTtm.value !== null)
 		{
 			rows.push({ label: "Revenue (TTM)", value: compactMoney(revenueTtm.value), numeric: true });
+		}
+
+		if (netIncomeTtm.value !== null)
+		{
+			rows.push({ label: "Net income (TTM)", value: compactMoney(netIncomeTtm.value), numeric: true });
 		}
 
 		if (marketCap.value && revenueTtm.value > 0)
