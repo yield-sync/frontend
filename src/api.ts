@@ -135,6 +135,8 @@ export type Earnings = {
 	revenue_actual: number | null,
 	/** Negative for a loss */
 	net_income_actual: number | null,
+	/** Negative when operations used cash */
+	operating_cash_flow_actual: number | null,
 	accession_number: string | null,
 };
 
