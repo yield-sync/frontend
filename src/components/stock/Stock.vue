@@ -87,7 +87,7 @@
 								<th v-if="hasRevenue" class="num">Change vs. a year earlier</th>
 								<th v-if="hasNetIncome" class="num">Net income</th>
 								<th v-if="hasCashFlow" class="num">Operating cash flow</th>
-								<th>Filing</th>
+								<th>SEC report</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -113,9 +113,18 @@
 									{{ e.operating_cash_flow_actual == null ? "" : compactMoney(e.operating_cash_flow_actual) }}
 								</td>
 								<td>
-									<a v-if="e.accession_number" :href="filingUrl(e.accession_number)" target="_blank" rel="noopener">
-										{{ e.accession_number }}
-									</a>
+									<v-btn
+										v-if="e.accession_number"
+										:href="filingUrl(e.accession_number)"
+										target="_blank"
+										rel="noopener"
+										size="small"
+										variant="outlined"
+										color="primary"
+										:aria-label="`View SEC report for the quarter ending ${longDate(e.report_date)}`"
+									>
+										View
+									</v-btn>
 								</td>
 							</tr>
 						</tbody>
