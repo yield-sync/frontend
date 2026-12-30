@@ -44,6 +44,8 @@
 
 			<VTabsWindow v-model="tab">
 				<VTabsWindowItem value="allocation">
+					<PortfolioPie v-if="portfolioAssets.length > 0" :positions="portfolioAssets" :sectors="sectors"/>
+
 					<PortfolioAllocationSectorReadAll
 						:portfolio_id="id"
 						:sectors="sectors"
@@ -91,6 +93,7 @@
 	import PortfolioAssetsRead from "../portfolio-asset/PortfolioAssetsRead.vue";
 	import PortfolioAssetAddForm from "../portfolio-asset/PortfolioAssetAddForm.vue";
 	import PortfolioHeader from "./PortfolioHeader.vue";
+	import PortfolioPie from "./PortfolioPie.vue";
 	import ConfirmDialog from "./ConfirmDialog.vue";
 
 
