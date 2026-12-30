@@ -7,7 +7,7 @@
 
 	import {
 		Chart,
-		TimeScale,
+		TimeSeriesScale,
 		LinearScale,
 		Tooltip,
 		Title,
@@ -27,7 +27,7 @@
 		Legend,
 		LinearScale,
 		Title,
-		TimeScale,
+		TimeSeriesScale,
 		Tooltip,
 	);
 
@@ -125,10 +125,17 @@
 				},
 				scales: {
 					x: {
-						type: "time",
+						// Evenly spaced candles, so closed-market hours take no room
+						type: "timeseries",
+						time: {
+							displayFormats: {
+								hour: "MMM d, ha",
+							},
+						},
 						ticks: {
-							source: "auto",
-							offsetAfterAutoskip: true,
+							source: "data",
+							maxTicksLimit: 8,
+							maxRotation: 0,
 						},
 						grid: {
 							color: chartColors.grid,

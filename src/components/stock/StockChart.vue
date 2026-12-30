@@ -94,7 +94,7 @@
 				}
 
 				return {
-					x: new Date(end),
+					x: new Date(end).getTime(),
 					c: Number(close),
 					h: Number(high),
 					l: Number(low),
