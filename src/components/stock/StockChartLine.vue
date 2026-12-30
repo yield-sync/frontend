@@ -186,7 +186,7 @@
 							}
 							else if (props.selectedCandleInterval === '1d')
 							{
-								return new Date(c.x).getMonth() + "/" + new Date(c.x).getDate()
+								return new Date(c.x).getMonth() + 1 + "/" + new Date(c.x).getDate()
 							}
 							else
 							{

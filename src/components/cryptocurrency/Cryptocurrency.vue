@@ -14,6 +14,7 @@
 					<li>{{ cryptocurrencyProfileResult.sector }}</li>
 					<li>{{ cryptocurrencyProfileResult.industry }}</li>
 				</ul>
+				<WatchButton :asset="{ coingecko_id: cryptocurrencyProfileResult.id }"/>
 			</header>
 
 			<section class="hud-panel">
@@ -45,6 +46,7 @@
 	} from "vue";
 	import { useRoute } from "vue-router";
 	import { errorMessage, getCryptocurrency } from "@/api";
+	import WatchButton from "@/components/watchlist/WatchButton.vue";
 
 	const route = useRoute();
 

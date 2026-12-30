@@ -21,9 +21,15 @@
 					</RouterLink>
 				</template>
 
-				<VBtn v-else @click="logOut" variant="text" size="small" class="text-medium-emphasis">
-					Log out
-				</VBtn>
+				<template v-else>
+					<VBtn to="/watchlist" variant="text" size="small" class="text-medium-emphasis">
+						Watchlists
+					</VBtn>
+
+					<VBtn @click="logOut" variant="text" size="small" class="text-medium-emphasis">
+						Log out
+					</VBtn>
+				</template>
 			</div>
 		</div>
 	</header>

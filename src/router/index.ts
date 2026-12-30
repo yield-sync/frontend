@@ -7,6 +7,8 @@ import PortfolioView from "@/views/PortfolioView.vue";
 import RegisterView from "@/views/RegisterView.vue";
 import SearchCryptocurrencyView from "@/views/SearchCryptocurrencyView.vue";
 import StockView from "@/views/StockView.vue";
+import WatchlistsView from "@/views/WatchlistsView.vue";
+import WatchlistView from "@/views/WatchlistView.vue";
 
 
 export default createRouter({
@@ -36,6 +38,16 @@ export default createRouter({
 			path: "/portfolio/:id",
 			name: "portfolio",
 			component: PortfolioView
+		},
+		{
+			path: "/watchlist",
+			name: "watchlists",
+			component: WatchlistsView,
+		},
+		{
+			path: "/watchlist/:id",
+			name: "watchlist",
+			component: WatchlistView,
 		},
 		{
 			path: "/stock/:cik",

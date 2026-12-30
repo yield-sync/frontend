@@ -23,6 +23,7 @@
 						<li v-if="stock.exchange">{{ stock.exchange }}</li>
 						<li class="hud-num">CIK {{ stock.cik }}</li>
 					</ul>
+					<WatchButton :asset="{ cik: stock.cik }"/>
 				</div>
 
 				<div v-if="lastPrice" class="quote__price">
@@ -165,6 +166,7 @@
 	import { useRoute } from "vue-router";
 
 	import { errorMessage, getCandles, getStock as apiGetStock } from "@/api";
+	import WatchButton from "@/components/watchlist/WatchButton.vue";
 	import StockChart from "./StockChart.vue";
 	import StockChartQuarterly from "./StockChartQuarterly.vue";
 
