@@ -155,7 +155,7 @@
 
 <style scoped lang="scss">
 	.landing {
-		max-width: 1200px;
+		max-width: $page-width;
 		margin: 0 auto;
 		padding: 72px 24px 0;
 	}

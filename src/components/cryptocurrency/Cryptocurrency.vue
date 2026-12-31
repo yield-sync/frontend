@@ -108,7 +108,7 @@
 
 <style scoped lang="scss">
 	.page {
-		max-width: 880px;
+		max-width: $page-width;
 		margin: 0 auto;
 		padding: 40px 24px 0;
 	}

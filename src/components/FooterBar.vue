@@ -16,7 +16,7 @@
 	}
 
 	.footer__inner {
-		max-width: 1240px;
+		max-width: $page-width;
 		margin: 0 auto;
 		padding: 20px 24px 32px;
 		display: flex;
