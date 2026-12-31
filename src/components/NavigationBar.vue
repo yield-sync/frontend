@@ -64,7 +64,7 @@
 	}
 
 	.topbar__inner {
-		max-width: 1240px;
+		max-width: $page-width;
 		margin: 0 auto;
 		padding: 12px 24px;
 		display: grid;
