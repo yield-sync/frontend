@@ -437,6 +437,72 @@ export async function deleteSectorAllocation(portfolioId: number | string, secto
 }
 
 
+/* Watchlists */
+
+export type Watchlist = {
+	id: number,
+	user_id: number,
+	name: string,
+	created: string,
+};
+
+export type WatchlistAsset = {
+	asset_id: number,
+	type: "security" | "cryptocurrency",
+	name: string,
+	symbol: string | null,
+	exchange: string | null,
+	cik: string | null,
+	coingecko_id: string | null,
+	price: number | null,
+	sector: string,
+	industry: string,
+	created: string,
+};
+
+export type WatchlistDetail = {
+	watchlist: Watchlist,
+	assets: WatchlistAsset[],
+};
+
+export type WatchlistAssetRef = { cik: string } | { coingecko_id: string };
+
+export async function listWatchlists(): Promise<Watchlist[]>
+{
+	return (await http.get<Watchlist[]>("/watchlist")).data;
+}
+
+export async function createWatchlist(name: string): Promise<Watchlist>
+{
+	return (await http.post<Watchlist>("/watchlist", { name })).data;
+}
+
+export async function getWatchlist(id: number | string): Promise<WatchlistDetail>
+{
+	return (await http.get<WatchlistDetail>(`/watchlist/${id}`)).data;
+}
+
+export async function renameWatchlist(id: number | string, name: string): Promise<Watchlist>
+{
+	return (await http.put<Watchlist>(`/watchlist/${id}`, { name })).data;
+}
+
+export async function deleteWatchlist(id: number | string): Promise<void>
+{
+	await http.delete(`/watchlist/${id}`);
+}
+
+export async function addToWatchlist(id: number | string, asset: WatchlistAssetRef): Promise<void>
+{
+	await http.post(`/watchlist/${id}/asset`, asset);
+}
+
+export async function removeFromWatchlist(id: number | string, assetId: number): Promise<void>
+{
+	await http.delete(`/watchlist/${id}/asset/${assetId}`);
+}
+
+
 /* Stock */
 
 /**
