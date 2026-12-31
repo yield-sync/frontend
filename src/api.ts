@@ -467,9 +467,10 @@ export type WatchlistDetail = {
 
 export type WatchlistAssetRef = { cik: string } | { coingecko_id: string };
 
-export async function listWatchlists(): Promise<Watchlist[]>
+/** All of the user's lists, or only the ones holding `asset` */
+export async function listWatchlists(asset?: WatchlistAssetRef): Promise<Watchlist[]>
 {
-	return (await http.get<Watchlist[]>("/watchlist")).data;
+	return (await http.get<Watchlist[]>("/watchlist", { params: asset })).data;
 }
 
 export async function createWatchlist(name: string): Promise<Watchlist>
