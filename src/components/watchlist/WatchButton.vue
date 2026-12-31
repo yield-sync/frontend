@@ -8,8 +8,16 @@
 			</template>
 
 			<div class="hud-panel watch__menu">
-				<button v-for="w in watchlists" :key="w.id" type="button" class="watch__row" @click="add(w)">
+				<button
+					v-for="w in watchlists"
+					:key="w.id"
+					type="button"
+					class="watch__row"
+					:disabled="isHeld(w)"
+					@click="add(w)"
+				>
 					{{ w.name }}
+					<VIcon v-if="isHeld(w)" icon="mdi-check" size="small" aria-label="Already on this list"/>
 				</button>
 
 				<VForm class="watch__create" @submit.prevent="createAndAdd">
@@ -21,11 +29,18 @@
 				<p v-if="successMessage" class="hud-alert hud-alert--ok mt-2" role="status">{{ successMessage }}</p>
 			</div>
 		</VMenu>
+
+		<p v-if="holding.length" class="watch__holding">
+			On your lists:
+			<RouterLink v-for="w in holding" :key="w.id" :to="`/watchlist/${w.id}`" class="watch__list">
+				{{ w.name }}
+			</RouterLink>
+		</p>
 	</div>
 </template>
 
 <script setup>
-	import { ref } from "vue";
+	import { ref, watch } from "vue";
 
 	import { addToWatchlist, createWatchlist, errorMessage, listWatchlists } from "@/api";
 	import useAppStore from "@/stores/App";
@@ -42,9 +57,39 @@
 
 	const watchlists = ref([
 	]);
+	const holding = ref([
+	]);
 	const newName = ref("");
 	const requestError = ref("");
 	const successMessage = ref("");
+
+	const assetKey = () => props.asset.cik ?? props.asset.coingecko_id;
+
+	const isHeld = (watchlist) => holding.value.some((held) => held.id === watchlist.id);
+
+	const loadHolding = async () =>
+	{
+		holding.value = [
+		];
+
+		const key = assetKey();
+
+		if (!app.loggedIn || !key) return;
+
+		try
+		{
+			const lists = await listWatchlists(props.asset);
+
+			// The page may have moved to another asset while this was loading
+			if (key === assetKey()) holding.value = lists;
+		}
+		catch
+		{
+			// The line is extra information, so the page stays usable without it
+		}
+	};
+
+	watch([assetKey, () => app.loggedIn], loadHolding, { immediate: true });
 
 	const onToggle = async (open) =>
 	{
@@ -73,6 +118,8 @@
 			await addToWatchlist(watchlist.id, props.asset);
 
 			successMessage.value = `Added to ${watchlist.name}.`;
+
+			if (!isHeld(watchlist)) holding.value.push(watchlist);
 		}
 		catch (error)
 		{
@@ -123,10 +170,27 @@
 		padding: 8px;
 		cursor: pointer;
 
-		&:hover,
+		&:hover:enabled,
 		&:focus-visible {
 			background: rgba($lavender, 0.12);
 		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.7;
+		}
+	}
+
+	.watch__holding {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		margin-top: 8px;
+		font-size: 0.85rem;
+	}
+
+	.watch__list {
+		color: $lavender;
 	}
 
 	.watch__create {
