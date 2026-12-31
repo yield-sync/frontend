@@ -455,6 +455,8 @@ export type WatchlistAsset = {
 	cik: string | null,
 	coingecko_id: string | null,
 	price: number | null,
+	/** Percent gain keyed by timeframe in minutes; null when the asset has no candles */
+	changes: Partial<Record<Timeframe, number | null>> | null,
 	sector: string,
 	industry: string,
 	created: string,

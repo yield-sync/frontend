@@ -20,6 +20,8 @@
 							<th>Symbol</th>
 							<th>Name</th>
 							<th>Sector</th>
+							<th class="num">Price</th>
+							<th v-for="i in intervals" :key="i.minutes" class="num">{{ i.label }}</th>
 							<th></th>
 						</tr>
 					</thead>
@@ -28,6 +30,15 @@
 							<td class="hud-num">{{ a.symbol ? a.symbol.toUpperCase() : "" }}</td>
 							<td><RouterLink :to="link(a)">{{ a.name }}</RouterLink></td>
 							<td class="hud-muted">{{ a.sector }}</td>
+							<td class="num hud-num">{{ price(a.price) }}</td>
+							<td
+								v-for="i in intervals"
+								:key="i.minutes"
+								class="num hud-num"
+								:class="changeClass(a.changes?.[i.minutes])"
+							>
+								{{ percent(a.changes?.[i.minutes]) }}
+							</td>
 							<td class="num">
 								<VBtn
 									icon="mdi-close"
@@ -72,6 +83,37 @@
 	const name = ref("");
 	const requestError = ref("");
 	const confirmDelete = ref(false);
+
+	/** The same intervals as the stock chart, in minutes */
+	const intervals = [
+		{ minutes: 1, label: "1m" },
+		{ minutes: 3, label: "3m" },
+		{ minutes: 5, label: "5m" },
+		{ minutes: 15, label: "15m" },
+		{ minutes: 60, label: "1h" },
+		{ minutes: 1440, label: "1d" },
+	];
+
+	const price = (value) =>
+	{
+		if (value === null || value === undefined) return "—";
+
+		return Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
+	};
+
+	const percent = (value) =>
+	{
+		if (value === null || value === undefined) return "—";
+
+		return `${value > 0 ? "+" : ""}${Number(value).toFixed(2)}%`;
+	};
+
+	const changeClass = (value) =>
+	{
+		if (!value) return "";
+
+		return value > 0 ? "text-up" : "text-down";
+	};
 
 	const link = (asset) =>
 	{
@@ -142,7 +184,7 @@
 
 <style scoped lang="scss">
 	.page {
-		max-width: 880px;
+		max-width: 1100px;
 		margin: 0 auto;
 		padding: 40px 24px 0;
 	}
