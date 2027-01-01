@@ -32,24 +32,19 @@
 			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
 				<li v-if="hasColumns" class="pie__columns">
 					<span class="pie__name">{{ sliceBy === "industry" ? "Industry" : "Sector" }}</span>
+					<span class="pie__current">Current</span>
+					<span class="pie__fixed">Target</span>
+					<span class="pie__status">Drift</span>
 					<ul class="pie__drift pie__key" aria-label="Drift bar colors">
 						<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
 						<li><span class="pie__swatch pie__swatch--target"></span>Target</li>
 						<li><span class="pie__swatch pie__swatch--over"></span>Over</li>
 						<li><span class="pie__swatch pie__swatch--under"></span>Under</li>
 					</ul>
-					<span class="pie__current">Current</span>
-					<span class="pie__fixed">Target</span>
 				</li>
 				<li v-for="slice in legend" :key="slice.label">
 					<span class="pie__swatch" :style="{ background: slice.color }"></span>
 					<span class="pie__name">{{ slice.label }}</span>
-					<div v-if="hasColumns" class="pie__drift">
-						<template v-if="slice.drift">
-							<DriftGauge :allocated="slice.value" :target="slice.drift.target" :label="slice.drift.ariaLabel"/>
-							<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
-						</template>
-					</div>
 					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
@@ -76,6 +71,17 @@
 							</VBtn>
 						</form>
 						<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
+					</template>
+					<template v-if="hasColumns">
+						<span class="pie__status hud-num" :class="`is-${slice.drift?.status}`">{{ slice.drift?.text }}</span>
+						<div class="pie__drift">
+							<DriftGauge
+								v-if="slice.drift"
+								:allocated="slice.value"
+								:target="slice.drift.target"
+								:label="slice.drift.ariaLabel"
+							/>
+						</div>
 					</template>
 				</li>
 			</ul>
@@ -431,13 +437,13 @@
 		}
 	}
 
-	// Name, drift bar, current, target
+	// Name, current, target, drift, bar
 	.pie__legend--target {
-		min-width: 778px;
+		min-width: 868px;
 
 		> li {
-			grid-template-columns: 12px 170px 240px 72px 190px;
-			grid-template-areas: "swatch name drift current target";
+			grid-template-columns: 12px 170px 72px 190px 124px 240px;
+			grid-template-areas: "swatch name current target status drift";
 			column-gap: 16px;
 			text-align: right;
 		}
@@ -507,9 +513,9 @@
 	}
 
 	.pie__status {
-		display: block;
-		margin-top: 4px;
-		font-size: 0.75rem;
+		grid-area: status;
+		text-align: left;
+		white-space: nowrap;
 		color: $fog;
 
 		&.is-ok {
@@ -576,7 +582,7 @@
 		border-bottom: 0;
 
 		> li {
-			grid-template-columns: 36px minmax(190px, 1fr) 240px 120px 214px;
+			grid-template-columns: 36px minmax(180px, 1fr) 96px 190px 136px 232px;
 			column-gap: 0;
 			padding: 0;
 		}
@@ -586,6 +592,7 @@
 		}
 
 		> li > .pie__name,
+		> li > .pie__status,
 		> li > .pie__drift,
 		> li > .pie__current,
 		> li > .pie__edit,
@@ -597,6 +604,7 @@
 			padding: 4px 12px;
 		}
 
+		> li > .pie__status,
 		> li > .pie__drift,
 		> li > .pie__current,
 		> li > .pie__edit,
@@ -608,15 +616,21 @@
 			flex-direction: column;
 			align-items: stretch;
 			justify-content: center;
+			padding: 4px 16px;
 		}
 
 		> li > .pie__current {
 			justify-content: flex-end;
 		}
+
+		> li > .pie__key {
+			gap: 6px;
+			padding: 4px 6px;
+		}
 	}
 
 	// On a narrow screen each row stacks: name, then the numbers, then the bar
-	@media (max-width: 860px) {
+	@media (max-width: 980px) {
 		.pie__legend {
 			min-width: 0;
 			width: 100%;
@@ -627,23 +641,29 @@
 			grid-template-areas:
 				"swatch name name"
 				". current target"
+				". status status"
 				". drift drift";
 		}
 
 		.pie__legend--target > li.pie__columns {
 			grid-template-areas:
 				". name name"
-				". drift drift"
-				". current target";
+				". current target"
+				". drift drift";
 		}
 
 		.pie__legend--target > li > .pie__name,
+		.pie__legend--target > li > .pie__status,
 		.pie__legend--target > li > .pie__drift,
 		.pie__legend--target > li > .pie__current,
 		.pie__legend--target > li > .pie__edit,
 		.pie__legend--target > li > .pie__fixed {
 			min-height: 0;
 			border-left: 0;
+		}
+
+		.pie__legend--target > li.pie__columns > .pie__status {
+			display: none;
 		}
 
 		.pie__legend--target > li > .pie__current {
