@@ -50,6 +50,9 @@ export type Position = {
 	sector: string,
 	industry: string,
 	sector_override: string | null,
+	industry_override: string | null,
+	/** industry_override if set, otherwise industry */
+	effective_industry: string,
 	/** sector_override if set, otherwise sector */
 	effective_sector: string,
 	created: string | null,
@@ -190,6 +193,8 @@ export type PositionChanges = {
 	balance?: number,
 	/** null clears the override */
 	sector_override?: string | null,
+	/** Also decides the sector; null clears it */
+	industry_override?: string | null,
 };
 
 
