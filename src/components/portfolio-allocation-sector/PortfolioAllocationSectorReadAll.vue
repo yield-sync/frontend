@@ -1,5 +1,32 @@
 <template>
 	<section>
+		<form class="add-target" @submit.prevent="createPortfolioAllocationSector" novalidate>
+			<h3 class="hud-section-title add-target__title">Set a sector target</h3>
+
+			<VSelect
+				v-model="selectedSector"
+				:items="availableSectors"
+				label="Sector"
+				hide-details
+				class="add-target__sector"
+			/>
+
+			<VTextField
+				v-model="addSectorAllocation"
+				label="Target"
+				suffix="%"
+				type="number"
+				step="any"
+				hide-details
+				class="add-target__pct"
+				@blur="addSectorAllocation = clampPercent(addSectorAllocation)"
+			/>
+
+			<VBtn type="submit" color="primary" variant="flat" size="large" class="add-target__btn">
+				Add target
+			</VBtn>
+		</form>
+
 		<header class="drift-head">
 			<div>
 				<h2 class="hud-section-title">Sector drift</h2>
@@ -71,35 +98,8 @@
 
 		<div v-else class="hud-panel empty">
 			<h3 class="hud-section-title">Nothing to compare yet</h3>
-			<p class="hud-muted mb-0">Add holdings or set a sector target below to see how your portfolio lines up.</p>
+			<p class="hud-muted mb-0">Add holdings or set a sector target above to see how your portfolio lines up.</p>
 		</div>
-
-		<form class="add-target" @submit.prevent="createPortfolioAllocationSector" novalidate>
-			<h3 class="hud-section-title add-target__title">Set a sector target</h3>
-
-			<VSelect
-				v-model="selectedSector"
-				:items="availableSectors"
-				label="Sector"
-				hide-details
-				class="add-target__sector"
-			/>
-
-			<VTextField
-				v-model="addSectorAllocation"
-				label="Target"
-				suffix="%"
-				type="number"
-				step="any"
-				hide-details
-				class="add-target__pct"
-				@blur="addSectorAllocation = clampPercent(addSectorAllocation)"
-			/>
-
-			<VBtn type="submit" color="primary" variant="flat" size="large" class="add-target__btn">
-				Add target
-			</VBtn>
-		</form>
 	</section>
 </template>
 
@@ -437,7 +437,7 @@
 		grid-template-columns: 1fr 160px auto;
 		gap: 12px;
 		align-items: center;
-		margin-top: 32px;
+		margin-bottom: 32px;
 		padding: 20px;
 		border: 1px dashed $grid;
 	}
