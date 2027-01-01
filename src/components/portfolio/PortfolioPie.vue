@@ -31,6 +31,13 @@
 
 			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
 				<li v-if="hasColumns" class="pie__columns">
+					<span class="pie__name">{{ sliceBy === "industry" ? "Industry" : "Sector" }}</span>
+					<ul class="pie__drift pie__key" aria-label="Drift bar colors">
+						<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
+						<li><span class="pie__swatch pie__swatch--target"></span>Target</li>
+						<li><span class="pie__swatch pie__swatch--over"></span>Over</li>
+						<li><span class="pie__swatch pie__swatch--under"></span>Under</li>
+					</ul>
 					<span class="pie__current">Current</span>
 					<span class="pie__fixed">Target</span>
 				</li>
@@ -77,13 +84,6 @@
 		<p v-if="!legend.length" class="hud-muted mt-3">
 			Nothing to compare yet. Add holdings or set a target to see how your portfolio lines up.
 		</p>
-
-		<ul v-if="hasColumns && legend.length" class="pie__key" aria-label="Drift bar colors">
-			<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
-			<li><span class="pie__swatch pie__swatch--target"></span>Target</li>
-			<li><span class="pie__swatch pie__swatch--over"></span>Over</li>
-			<li><span class="pie__swatch pie__swatch--under"></span>Under</li>
-		</ul>
 
 		<p v-if="requestError" class="hud-alert mt-3" role="alert">{{ requestError }}</p>
 
@@ -422,7 +422,7 @@
 		list-style: none;
 		padding: 0;
 
-		li {
+		> li {
 			display: grid;
 			grid-template-columns: 12px 1fr auto;
 			align-items: center;
@@ -436,8 +436,8 @@
 		flex: 0 1 auto;
 		min-width: 560px;
 
-		li {
-			grid-template-columns: 12px 170px 200px 72px 190px;
+		> li {
+			grid-template-columns: 12px 170px 240px 72px 190px;
 			grid-template-areas: "swatch name drift current target";
 			column-gap: 16px;
 			text-align: right;
@@ -457,14 +457,15 @@
 		grid-area: current;
 	}
 
-	.pie__edit,
-	.pie__fixed {
+	.pie__legend--target li > .pie__edit,
+	.pie__legend--target li > .pie__fixed {
 		grid-area: target;
+		justify-content: flex-start;
+		text-align: left;
 	}
 
 	.pie__edit {
 		display: flex;
-		justify-content: flex-end;
 		align-items: center;
 		gap: 6px;
 	}
@@ -516,19 +517,24 @@
 		}
 	}
 
+	// Bar colors, as the heading of the bar column
 	.pie__key {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 16px;
+		justify-content: space-between;
 		list-style: none;
 		padding: 0;
-		margin-top: 12px;
+		font-size: 0.75rem;
 
 		li {
 			display: flex;
 			align-items: center;
-			gap: 6px;
+			gap: 5px;
+		}
+
+		.pie__swatch {
+			width: 10px;
+			height: 10px;
+			grid-area: auto;
 		}
 	}
 
@@ -549,13 +555,13 @@
 	}
 
 	// On a narrow screen each row stacks: name, then the numbers, then the bar
-	@media (max-width: 640px) {
+	@media (max-width: 860px) {
 		.pie__legend {
 			min-width: 0;
 			width: 100%;
 		}
 
-		.pie__legend--target li {
+		.pie__legend--target > li {
 			grid-template-columns: 12px minmax(0, 1fr) 190px;
 			grid-template-areas:
 				"swatch name name"
@@ -563,8 +569,11 @@
 				". drift drift";
 		}
 
-		.pie__legend--target li.pie__columns {
-			grid-template-areas: ". current target";
+		.pie__legend--target > li.pie__columns {
+			grid-template-areas:
+				". name name"
+				". drift drift"
+				". current target";
 		}
 
 		.pie__current {
