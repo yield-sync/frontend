@@ -22,8 +22,8 @@
 				</figure>
 			</div>
 
-			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
-				<li v-if="hasColumns" class="pie__columns">
+			<ul class="pie__legend pie__legend--target">
+				<li class="pie__columns">
 					<span class="pie__name">{{ view === "industry" ? "Industry" : "Sector" }}</span>
 					<span class="pie__fixed">Target</span>
 					<span class="pie__current">Current</span>
@@ -38,45 +38,41 @@
 				<li v-for="slice in legend" :key="slice.label">
 					<span class="pie__swatch" :style="{ background: slice.color }"></span>
 					<span class="pie__name">{{ slice.label }}</span>
-					<template v-if="hasColumns">
-						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
-							<input
-								v-model="drafts[slice.name]"
-								class="pie__input hud-num"
-								type="number"
-								step="any"
-								min="0"
-								max="100"
-								placeholder="—"
-								:aria-label="`${slice.name} target percent`"
-							/>
-							<span>%</span>
-							<VBtn
-								type="submit"
-								size="small"
-								color="primary"
-								variant="flat"
-								:class="{ 'pie__save--idle': !isChanged(slice.name) }"
-								:disabled="!isChanged(slice.name)"
-								:loading="saving === slice.name"
-							>
-								Update
-							</VBtn>
-						</form>
-						<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
-					</template>
+					<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
+						<input
+							v-model="drafts[slice.name]"
+							class="pie__input hud-num"
+							type="number"
+							step="any"
+							min="0"
+							max="100"
+							placeholder="—"
+							:aria-label="`${slice.name} target percent`"
+						/>
+						<span>%</span>
+						<VBtn
+							type="submit"
+							size="small"
+							color="primary"
+							variant="flat"
+							:class="{ 'pie__save--idle': !isChanged(slice.name) }"
+							:disabled="!isChanged(slice.name)"
+							:loading="saving === slice.name"
+						>
+							Update
+						</VBtn>
+					</form>
+					<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
 					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
-					<template v-if="hasColumns">
-						<span class="pie__status hud-num" :class="`is-${slice.drift?.status}`">{{ slice.drift?.text }}</span>
-						<div class="pie__drift">
-							<DriftGauge
-								v-if="slice.drift"
-								:allocated="slice.value"
-								:target="slice.drift.target"
-								:label="slice.drift.ariaLabel"
-							/>
-						</div>
-					</template>
+					<span class="pie__status hud-num" :class="`is-${slice.drift?.status}`">{{ slice.drift?.text }}</span>
+					<div class="pie__drift">
+						<DriftGauge
+							v-if="slice.drift"
+							:allocated="slice.value"
+							:target="slice.drift.target"
+							:label="slice.drift.ariaLabel"
+						/>
+					</div>
 				</li>
 			</ul>
 		</div>
@@ -112,12 +108,12 @@
 			type: [String, Number],
 			required: true,
 		},
-		// "sector", "industry" or "position"
+		// "sector" or "industry"
 		view: {
 			type: String,
 			required: true,
 		},
-		// [{ label, name, value, target }], name and target only where a target can be set
+		// [{ label, name, value, target }], target null if none is set
 		items: {
 			type: Array,
 			required: true,
@@ -139,9 +135,6 @@
 
 	const emit = defineEmits(["targets-changed"]);
 
-	/** Sectors and industries have targets; positions don't */
-	const hasColumns = computed(() => props.view !== "position");
-
 	// Target per sector or industry, as typed
 	const drafts = ref({});
 	const saving = ref(null);
@@ -154,7 +147,7 @@
 
 	const hasTargets = computed(() => props.items.some((i) => i.target > 0));
 
-	const showTarget = computed(() => hasColumns.value && hasTargets.value);
+	const showTarget = computed(() => hasTargets.value);
 
 	const savedTarget = (name) =>
 	{
@@ -250,7 +243,7 @@
 
 		return listed.map((item, i) =>
 		{
-			const drift = hasColumns.value ? driftOf(item.name, item.value) : null;
+			const drift = driftOf(item.name, item.value);
 			const color = SLICE_COLORS[Math.min(i, last)];
 
 			return { ...item, target: item.target ?? 0, drift, color };
@@ -264,7 +257,7 @@
 		const unallocated = props.held ? Math.max(0, 100 - used) : 0;
 		// Industry targets are optional, so a sector without any has nothing left over to point out
 		const optional = props.view === "industry" && !hasTargets.value;
-		const untargeted = hasColumns.value && !optional ? Math.max(0, 100 - targeted) : 0;
+		const untargeted = !optional ? Math.max(0, 100 - targeted) : 0;
 
 		// Industry shares are rounded, so ignore a leftover of 0.01
 		if (unallocated <= 0.015 && untargeted <= 0.015) return null;
@@ -284,7 +277,7 @@
 			const rest = result.splice(SLICE_COLORS.length - 1);
 
 			result.push({
-				label: { sector: "Other sectors", industry: "Other industries", position: "Other holdings" }[props.view],
+				label: props.view === "industry" ? "Other industries" : "Other sectors",
 				value: rest.reduce((sum, r) => sum + r.value, 0),
 				target: rest.reduce((sum, r) => sum + r.target, 0),
 				color: rest[0].color,
@@ -410,14 +403,6 @@
 		min-width: 240px;
 		list-style: none;
 		padding: 0;
-
-		> li {
-			display: grid;
-			grid-template-columns: 12px 1fr auto;
-			align-items: center;
-			gap: 10px;
-			padding: 6px 0;
-		}
 	}
 
 	// Name, target, current, drift, bar
@@ -425,6 +410,8 @@
 		min-width: 868px;
 
 		> li {
+			display: grid;
+			align-items: center;
 			grid-template-columns: 12px 170px 190px 72px 124px 240px;
 			grid-template-areas: "swatch name target current status drift";
 			column-gap: 16px;
