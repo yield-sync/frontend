@@ -156,12 +156,12 @@
 			else if (drift !== null && drift > 0)
 			{
 				status = "over";
-				statusText = `${drift.toFixed(2)} over`;
+				statusText = `${drift.toFixed(2)}% over`;
 			}
 			else if (drift !== null)
 			{
 				status = "under";
-				statusText = `${Math.abs(drift).toFixed(2)} under`;
+				statusText = `${Math.abs(drift).toFixed(2)}% under`;
 			}
 
 			return {
