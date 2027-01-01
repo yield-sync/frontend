@@ -54,6 +54,7 @@
 							:portfolio-id="id"
 							:positions="portfolioAssets"
 							:sectors="sectors"
+							:industries="industries"
 							@targets-changed="getPortfolio"
 						/>
 					</PortfolioAllocationSectorReadAll>
@@ -126,6 +127,9 @@
 	]);
 	// [{ sector, actual_percent, target_percent }] from the server
 	const sectors = ref([
+	]);
+	// [{ industry, actual_percent, target_percent }]
+	const industries = ref([
 	]);
 	const totalPortfolioValue = ref(0);
 
@@ -215,6 +219,7 @@
 			portfolio.value = detail.portfolio;
 			portfolioAssets.value = detail.positions;
 			sectors.value = detail.sectors;
+			industries.value = detail.industries ?? [];
 			totalPortfolioValue.value = computePortfolioBalance(portfolioAssets.value);
 			requestError.value = "";
 		}
