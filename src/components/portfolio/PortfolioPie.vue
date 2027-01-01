@@ -50,7 +50,7 @@
 							<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
 						</template>
 					</div>
-					<span class="pie__current hud-num">{{ slice.value.toFixed(2) }}%</span>
+					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
 							<input
@@ -487,6 +487,15 @@
 	.pie__swatch {
 		width: 12px;
 		height: 12px;
+	}
+
+	// Green when below the target, red when over it
+	.pie__current.is-under {
+		color: $mint;
+	}
+
+	.pie__current.is-over {
+		color: $flare;
 	}
 
 	// Share of the portfolio no target covers yet
