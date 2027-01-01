@@ -68,7 +68,7 @@
 								Update
 							</VBtn>
 						</form>
-						<span v-else class="pie__fixed hud-num">{{ slice.target.toFixed(2) }}%</span>
+						<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
 					</template>
 				</li>
 			</ul>
@@ -486,6 +486,11 @@
 	.pie__swatch {
 		width: 12px;
 		height: 12px;
+	}
+
+	// Share of the portfolio no target covers yet
+	.pie__fixed.is-over {
+		color: $flare;
 	}
 
 	.pie__drift {
