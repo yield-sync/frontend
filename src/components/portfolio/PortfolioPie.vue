@@ -70,12 +70,21 @@
 
 	const sliceBy = ref("sector");
 
-	const toItem = (name, group) =>
+	/** The holdings' Target Percents added up for one sector, or one industry of a sector */
+	const targetPercentSum = (sector, industry) =>
+	{
+		return props.positions.filter(
+			(p) => p.effective_sector === sector && (!industry || p.effective_industry === industry)
+		).reduce((sum, p) => sum + Number(p.percent_allocation), 0);
+	};
+
+	const toItem = (name, group, assigned) =>
 	{
 		return {
 			label: name,
 			name,
 			value: Number(group.actual_percent),
+			assigned,
 			target: group.target_percent === null ? null : Number(group.target_percent),
 		};
 	};
@@ -88,7 +97,9 @@
 			// Nothing to split up until something held has a price
 			const held = props.sectors.some((s) => Number(s.actual_percent) > 0);
 
-			return [{ title: "", note: "", held, items: props.sectors.map((s) => toItem(s.sector, s)) }];
+			return [{ title: "", note: "", held, items: props.sectors.map(
+				(s) => toItem(s.sector, s, targetPercentSum(s.sector))
+			) }];
 		}
 
 		const sectorPercent = (name) => Number(props.sectors.find((s) => s.sector === name)?.actual_percent ?? 0);
@@ -98,11 +109,16 @@
 
 		return names.map((name) =>
 		{
+			// Like the other industry numbers, a percent of the sector rather than of the portfolio
+			const inSector = props.industries.filter((i) => i.sector === name);
+			const sectorSum = targetPercentSum(name);
+			const share = (industry) => (sectorSum > 0 ? targetPercentSum(name, industry) * 100 / sectorSum : 0);
+
 			return {
 				title: name,
 				note: `${sectorPercent(name).toFixed(2)}% of portfolio`,
 				held: sectorPercent(name) > 0,
-				items: props.industries.filter((i) => i.sector === name).map((i) => toItem(i.industry, i)),
+				items: inSector.map((i) => toItem(i.industry, i, share(i.industry))),
 			};
 		});
 	});
@@ -111,7 +127,7 @@
 
 	const isEmpty = computed(() =>
 	{
-		return !blocks.value.some((block) => block.items.some((i) => i.value > 0 || i.target !== null));
+		return !blocks.value.some((block) => block.items.some((i) => i.value > 0 || i.assigned > 0 || i.target !== null));
 	});
 
 	const hasTargets = computed(() => blocks.value.some((block) => block.items.some((i) => i.target > 0)));
