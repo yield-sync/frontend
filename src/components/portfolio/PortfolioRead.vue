@@ -49,7 +49,13 @@
 						:sectors="sectors"
 						@targets-changed="getPortfolio"
 					>
-						<PortfolioPie v-if="portfolioAssets.length > 0" :positions="portfolioAssets" :sectors="sectors"/>
+						<PortfolioPie
+							v-if="portfolioAssets.length > 0"
+							:portfolio-id="id"
+							:positions="portfolioAssets"
+							:sectors="sectors"
+							@targets-changed="getPortfolio"
+						/>
 					</PortfolioAllocationSectorReadAll>
 				</VTabsWindowItem>
 
