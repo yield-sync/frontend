@@ -91,6 +91,15 @@
 										class="edit__field"
 									/>
 
+									<VSelect
+										v-model="draft.sector_override"
+										:items="sectorOptions(a)"
+										label="Sector"
+										density="compact"
+										hide-details
+										class="edit__sector"
+									/>
+
 									<VBtn type="submit" color="primary" variant="flat">Save</VBtn>
 									<VBtn variant="text" @click="editingId = null">Cancel</VBtn>
 
@@ -156,7 +165,8 @@
 	// UI
 	const requestError = ref("");
 	const editingId = ref(null);
-	const draft = ref({ percent_allocation: 0, balance: 0 });
+	// sector_override is "" when the asset's own sector is used
+	const draft = ref({ percent_allocation: 0, balance: 0, sector_override: "" });
 
 	// Deletion stuff
 	const assetToDeleteId = ref(null);
@@ -210,6 +220,19 @@
 		});
 	});
 
+	const sectorOptions = (a) =>
+	{
+		const names = new Set(appStore.sectors);
+
+		// Keep the current override selectable even if the sector list failed to load
+		if (a.sector_override) names.add(a.sector_override);
+
+		return [
+			{ title: `Default (${a.sector})`, value: "" },
+			...[...names].sort().map((name) => ({ title: name, value: name })),
+		];
+	};
+
 	const toggleEdit = (a) =>
 	{
 		if (editingId.value === a.id)
@@ -219,7 +242,11 @@
 			return;
 		}
 
-		draft.value = { percent_allocation: Number(a.percent_allocation), balance: Number(a.balance) };
+		draft.value = {
+			percent_allocation: Number(a.percent_allocation),
+			balance: Number(a.balance),
+			sector_override: a.sector_override ?? "",
+		};
 		editingId.value = a.id;
 	};
 
@@ -267,6 +294,7 @@
 				{
 					balance: draft.value.balance,
 					percent_allocation: draft.value.percent_allocation,
+					sector_override: draft.value.sector_override || null,
 				}
 			);
 		}
@@ -354,6 +382,11 @@
 
 	.edit__field {
 		max-width: 160px;
+	}
+
+	.edit__sector {
+		flex: 0 1 280px;
+		min-width: 220px;
 	}
 
 	.edit__delete {
