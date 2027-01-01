@@ -32,8 +32,8 @@
 			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
 				<li v-if="hasColumns" class="pie__columns">
 					<span class="pie__name">{{ sliceBy === "industry" ? "Industry" : "Sector" }}</span>
-					<span class="pie__current">Current</span>
 					<span class="pie__fixed">Target</span>
+					<span class="pie__current">Current</span>
 					<span class="pie__status">Drift</span>
 					<ul class="pie__drift pie__key" aria-label="Drift bar colors">
 						<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
@@ -45,7 +45,6 @@
 				<li v-for="slice in legend" :key="slice.label">
 					<span class="pie__swatch" :style="{ background: slice.color }"></span>
 					<span class="pie__name">{{ slice.label }}</span>
-					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
 							<input
@@ -72,6 +71,7 @@
 						</form>
 						<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
 					</template>
+					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<span class="pie__status hud-num" :class="`is-${slice.drift?.status}`">{{ slice.drift?.text }}</span>
 						<div class="pie__drift">
@@ -437,13 +437,13 @@
 		}
 	}
 
-	// Name, current, target, drift, bar
+	// Name, target, current, drift, bar
 	.pie__legend--target {
 		min-width: 868px;
 
 		> li {
-			grid-template-columns: 12px 170px 72px 190px 124px 240px;
-			grid-template-areas: "swatch name current target status drift";
+			grid-template-columns: 12px 170px 190px 72px 124px 240px;
+			grid-template-areas: "swatch name target current status drift";
 			column-gap: 16px;
 			text-align: right;
 		}
@@ -582,7 +582,7 @@
 		border-bottom: 0;
 
 		> li {
-			grid-template-columns: 36px minmax(180px, 1fr) 96px 190px 136px 232px;
+			grid-template-columns: 36px 180px minmax(190px, 1fr) minmax(96px, 1fr) minmax(136px, 1fr) 232px;
 			column-gap: 0;
 			padding: 0;
 		}
@@ -637,10 +637,10 @@
 		}
 
 		.pie__legend--target > li {
-			grid-template-columns: 36px minmax(0, 1fr) 190px;
+			grid-template-columns: 36px 176px minmax(0, 1fr);
 			grid-template-areas:
 				"swatch name name"
-				". current target"
+				". target current"
 				". status status"
 				". drift drift";
 		}
@@ -648,7 +648,7 @@
 		.pie__legend--target > li.pie__columns {
 			grid-template-areas:
 				". name name"
-				". current target"
+				". target current"
 				". drift drift";
 		}
 
@@ -664,6 +664,11 @@
 
 		.pie__legend--target > li.pie__columns > .pie__status {
 			display: none;
+		}
+
+		.pie__legend--target > li > .pie__edit,
+		.pie__legend--target > li > .pie__fixed {
+			padding-right: 0;
 		}
 
 		.pie__legend--target > li > .pie__current {
