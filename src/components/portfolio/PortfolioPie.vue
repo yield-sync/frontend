@@ -14,18 +14,18 @@
 
 		<div class="pie__body">
 			<div v-show="positions.length" class="pie__charts">
-				<figure class="pie__chart">
-					<div class="pie__canvas">
-						<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
-					</div>
-					<figcaption v-if="showTarget">Current</figcaption>
-				</figure>
-
 				<figure v-show="showTarget" class="pie__chart">
 					<div class="pie__canvas">
 						<canvas ref="targetRef" role="img" :aria-label="`Target allocation by ${sliceBy}`"></canvas>
 					</div>
 					<figcaption>Target</figcaption>
+				</figure>
+
+				<figure class="pie__chart">
+					<div class="pie__canvas">
+						<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
+					</div>
+					<figcaption v-if="showTarget">Current</figcaption>
 				</figure>
 			</div>
 
