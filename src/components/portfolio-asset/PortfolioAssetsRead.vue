@@ -19,7 +19,7 @@
 						<template v-if="hasPriced">
 							<th class="num">Price</th>
 							<th class="num">Value</th>
-							<th class="num" title="Share of total value">Share of value</th>
+							<th class="num" title="Share of total value">Actual Percent</th>
 						</template>
 						<th><span class="sr-only">Actions</span></th>
 					</tr>
@@ -140,7 +140,7 @@
 		</div>
 
 		<p v-if="hasPriced && hasUnpriced" class="hud-muted note">
-			Holdings without a price are left out of the total value and the actual share.
+			Holdings without a price are left out of the total value and the actual percent.
 		</p>
 	</section>
 

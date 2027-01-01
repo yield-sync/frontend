@@ -16,9 +16,9 @@
 
 				<figure v-show="held" class="pie__chart">
 					<div class="pie__canvas">
-						<canvas ref="currentRef" role="img" :aria-label="`${title || view} current allocation`"></canvas>
+						<canvas ref="currentRef" role="img" :aria-label="`${title || view} actual allocation`"></canvas>
 					</div>
-					<figcaption v-if="showTarget">Current</figcaption>
+					<figcaption v-if="showTarget">Actual</figcaption>
 				</figure>
 			</div>
 
@@ -26,7 +26,7 @@
 				<li class="pie__columns">
 					<span class="pie__name">{{ view === "industry" ? "Industry" : "Sector" }}</span>
 					<span class="pie__fixed">Target</span>
-					<span class="pie__current">Current</span>
+					<span class="pie__current">Actual Percent</span>
 					<span class="pie__status">Drift</span>
 					<ul class="pie__drift pie__key" aria-label="Drift bar colors">
 						<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
@@ -259,8 +259,8 @@
 		const optional = props.view === "industry" && !hasTargets.value;
 		const untargeted = !optional ? Math.max(0, 100 - targeted) : 0;
 
-		// Industry shares are rounded, so ignore a leftover of 0.01
-		if (unallocated <= 0.015 && untargeted <= 0.015) return null;
+		// Shares are rounded, so ignore a few hundredths left over
+		if (unallocated <= 0.05 && untargeted <= 0.015) return null;
 
 		return { label: "Unallocated", value: unallocated, target: untargeted, color: chartColors.tick };
 	});
@@ -432,6 +432,10 @@
 		grid-area: current;
 	}
 
+	.pie__columns > .pie__current {
+		white-space: nowrap;
+	}
+
 	.pie__legend--target li > .pie__edit,
 	.pie__legend--target li > .pie__fixed {
 		grid-area: target;
@@ -560,7 +564,7 @@
 		border-top: 0;
 
 		> li {
-			grid-template-columns: 36px 190px 176px 96px 132px minmax(216px, 1fr);
+			grid-template-columns: 36px 184px 154px 138px 132px minmax(216px, 1fr);
 			column-gap: 0;
 			padding: 0;
 		}
@@ -605,7 +609,7 @@
 		}
 
 		.pie__legend--target > li {
-			grid-template-columns: 36px 176px minmax(0, 1fr);
+			grid-template-columns: 36px 154px minmax(0, 1fr);
 			grid-template-areas:
 				"swatch name name"
 				". target current"
