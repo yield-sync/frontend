@@ -33,6 +33,7 @@
 				<li class="pie__columns">
 					<span class="pie__name">{{ view === "industry" ? "Industry" : "Sector" }}</span>
 					<span class="pie__fixed">Target</span>
+					<span class="pie__assigned">Actual Target</span>
 					<span class="pie__current">Actual Percent</span>
 					<span class="pie__status">Drift</span>
 					<ul class="pie__drift pie__key" aria-label="Drift bar colors">
@@ -70,6 +71,7 @@
 						</VBtn>
 					</form>
 					<span v-else class="pie__fixed hud-num" :class="{ 'is-over': slice.target > 0.005 }">{{ slice.target.toFixed(2) }}%</span>
+					<span class="pie__assigned hud-num">{{ slice.assigned.toFixed(2) }}%</span>
 					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<span class="pie__status hud-num" :class="`is-${slice.drift?.status}`">{{ slice.drift?.text }}</span>
 					<div class="pie__drift">
@@ -271,10 +273,15 @@
 		const optional = props.view === "industry" && !hasTargets.value;
 		const untargeted = !optional ? Math.max(0, 100 - targeted) : 0;
 
-		// Shares are rounded, so ignore a few hundredths left over
-		if (unallocated <= 0.05 && untargeted <= 0.015) return null;
+		const assigned = rows.value.reduce((sum, r) => sum + r.assigned, 0);
+		const unassigned = showAssigned.value ? Math.max(0, 100 - assigned) : 0;
 
-		return { label: "Unallocated", value: unallocated, target: untargeted, color: chartColors.tick };
+		// Shares are rounded, so ignore a few hundredths left over
+		if (unallocated <= 0.05 && untargeted <= 0.015 && unassigned <= 0.015) return null;
+
+		const color = chartColors.tick;
+
+		return { label: "Unallocated", value: unallocated, target: untargeted, assigned: unassigned, color };
 	});
 
 	const legend = computed(() => (unallocatedRow.value ? [...rows.value, unallocatedRow.value] : rows.value));
@@ -297,14 +304,7 @@
 			});
 		}
 
-		// What the holdings' Target Percents don't add up to
-		const assigned = result.reduce((sum, r) => sum + r.assigned, 0);
-		const unassigned = Math.max(0, 100 - assigned);
-		const rest = unallocatedRow.value ?? { label: "Unallocated", value: 0, target: 0, color: chartColors.tick };
-
-		if (unallocatedRow.value || unassigned > 0.015) result.push({ ...rest, assigned: unassigned });
-
-		return result;
+		return unallocatedRow.value ? [...result, unallocatedRow.value] : result;
 	});
 
 	/**
@@ -430,15 +430,15 @@
 		padding: 0;
 	}
 
-	// Name, target, current, drift, bar
+	// Name, target, actual target, current, drift, bar
 	.pie__legend--target {
 		min-width: 868px;
 
 		> li {
 			display: grid;
 			align-items: center;
-			grid-template-columns: 12px 170px 190px 72px 124px 240px;
-			grid-template-areas: "swatch name target current status drift";
+			grid-template-columns: 12px 170px 150px 104px 104px 120px 160px;
+			grid-template-areas: "swatch name target assigned current status drift";
 			column-gap: 16px;
 			text-align: right;
 		}
@@ -453,10 +453,15 @@
 		text-align: left;
 	}
 
+	.pie__assigned {
+		grid-area: assigned;
+	}
+
 	.pie__current {
 		grid-area: current;
 	}
 
+	.pie__columns > .pie__assigned,
 	.pie__columns > .pie__current {
 		white-space: nowrap;
 	}
@@ -589,7 +594,7 @@
 		border-top: 0;
 
 		> li {
-			grid-template-columns: 36px 184px 154px 138px 132px minmax(216px, 1fr);
+			grid-template-columns: 28px 170px 150px 122px 130px 120px minmax(148px, 1fr);
 			column-gap: 0;
 			padding: 0;
 		}
@@ -601,6 +606,7 @@
 		> li > .pie__name,
 		> li > .pie__status,
 		> li > .pie__drift,
+		> li > .pie__assigned,
 		> li > .pie__current,
 		> li > .pie__edit,
 		> li > .pie__fixed {
@@ -608,7 +614,7 @@
 			display: flex;
 			align-items: center;
 			min-height: 45px;
-			padding: 4px 12px;
+			padding: 4px 8px;
 		}
 
 		> li > .pie__drift:not(.pie__key) {
@@ -620,7 +626,9 @@
 
 
 		> li > .pie__key {
-			gap: 10px;
+			flex-wrap: wrap;
+			align-content: center;
+			gap: 4px 10px;
 			padding-right: 0;
 		}
 	}
@@ -634,10 +642,11 @@
 		}
 
 		.pie__legend--target > li {
-			grid-template-columns: 36px 154px minmax(0, 1fr);
+			grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr);
 			grid-template-areas:
 				"swatch name name"
-				". target current"
+				". target target"
+				". assigned current"
 				". status status"
 				". drift drift";
 		}
@@ -645,13 +654,15 @@
 		.pie__legend--target > li.pie__columns {
 			grid-template-areas:
 				". name name"
-				". target current"
+				". target target"
+				". assigned current"
 				". drift drift";
 		}
 
 		.pie__legend--target > li > .pie__name,
 		.pie__legend--target > li > .pie__status,
 		.pie__legend--target > li > .pie__drift,
+		.pie__legend--target > li > .pie__assigned,
 		.pie__legend--target > li > .pie__current,
 		.pie__legend--target > li > .pie__edit,
 		.pie__legend--target > li > .pie__fixed {
@@ -672,6 +683,7 @@
 			padding-right: 0;
 		}
 
+		.pie__legend--target > li > .pie__assigned,
 		.pie__legend--target > li > .pie__current {
 			justify-content: flex-start;
 		}
