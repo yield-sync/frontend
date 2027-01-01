@@ -44,13 +44,13 @@
 
 			<VTabsWindow v-model="tab">
 				<VTabsWindowItem value="allocation">
-					<PortfolioPie v-if="portfolioAssets.length > 0" :positions="portfolioAssets" :sectors="sectors"/>
-
 					<PortfolioAllocationSectorReadAll
 						:portfolio_id="id"
 						:sectors="sectors"
 						@targets-changed="getPortfolio"
-					/>
+					>
+						<PortfolioPie v-if="portfolioAssets.length > 0" :positions="portfolioAssets" :sectors="sectors"/>
+					</PortfolioAllocationSectorReadAll>
 				</VTabsWindowItem>
 
 				<VTabsWindowItem value="holdings">

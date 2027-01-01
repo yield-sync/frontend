@@ -1,11 +1,11 @@
 <template>
 	<section>
 		<form class="add-target" @submit.prevent="createPortfolioAllocationSector" novalidate>
-			<h3 class="hud-section-title add-target__title">Set a sector target</h3>
+			<h3 class="hud-section-title add-target__title">Set or update a sector target</h3>
 
 			<VSelect
 				v-model="selectedSector"
-				:items="availableSectors"
+				:items="sectorOptions"
 				label="Sector"
 				hide-details
 				class="add-target__sector"
@@ -22,10 +22,24 @@
 				@blur="addSectorAllocation = clampPercent(addSectorAllocation)"
 			/>
 
-			<VBtn type="submit" color="primary" variant="flat" size="large" class="add-target__btn">
-				Add target
+			<VBtn type="submit" color="primary" variant="flat" size="large" class="add-target__btn" :loading="saving">
+				{{ selectedTarget === null ? "Add target" : "Update target" }}
+			</VBtn>
+
+			<VBtn
+				v-if="selectedTarget !== null"
+				variant="text"
+				size="large"
+				class="add-target__btn"
+				@click="removeTarget"
+			>
+				Remove
 			</VBtn>
 		</form>
+
+		<p v-if="requestError" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
+
+		<slot/>
 
 		<header class="drift-head">
 			<div>
@@ -41,8 +55,6 @@
 			</ul>
 		</header>
 
-		<p v-if="requestError" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
-
 		<ul v-if="rows.length" class="gauges">
 			<li v-for="row in rows" :key="row.sector" class="gauge">
 				<div class="gauge__head">
@@ -57,41 +69,9 @@
 						Allocated <strong class="gauge__value hud-num">{{ format(row.actual) }}</strong>
 					</span>
 
-					<form class="gauge__edit" @submit.prevent="saveTarget(row.sector)" novalidate>
-						<label class="hud-muted" :for="`target-${row.sector}`">Target</label>
-						<input
-							:id="`target-${row.sector}`"
-							v-model="drafts[row.sector]"
-							class="gauge__input hud-num"
-							type="number"
-							step="any"
-							min="0"
-							max="100"
-							placeholder="—"
-							@blur="drafts[row.sector] = clampDraft(drafts[row.sector])"
-						/>
-						<span class="hud-muted">%</span>
-
-						<VBtn
-							v-if="isDirty(row)"
-							type="submit"
-							size="small"
-							color="primary"
-							variant="flat"
-							:loading="saving === row.sector"
-						>
-							Save
-						</VBtn>
-						<VBtn
-							:style="{ visibility: row.target !== null ? 'visible' : 'hidden' }"
-							icon="mdi-close"
-							size="x-small"
-							variant="text"
-							:aria-label="`Remove ${row.sector} target`"
-							title="Remove target"
-							@click="removeTarget(row.sector)"
-						/>
-					</form>
+					<span class="hud-muted">
+						Target <strong class="gauge__value hud-num">{{ row.target === null ? "—" : format(row.target) }}</strong>
+					</span>
 				</div>
 			</li>
 		</ul>
@@ -137,11 +117,7 @@
 	const ON_TARGET_TOLERANCE = 1;
 
 	const requestError = ref("");
-	const saving = ref(null);
-
-	// Editable target per sector, as typed
-	const drafts = ref({
-	});
+	const saving = ref(false);
 
 	const selectedSector = ref(null);
 	const addSectorAllocation = ref(10);
@@ -159,11 +135,6 @@
 		if (Number.isNaN(n) || n < 0) return 0;
 
 		return n > 100 ? 100 : n;
-	};
-
-	const clampDraft = (value) =>
-	{
-		return value === "" || value === null || value === undefined ? "" : clampPercent(value);
 	};
 
 	const rows = computed(() =>
@@ -204,78 +175,32 @@
 		});
 	});
 
-	const availableSectors = computed(() =>
+	/** Every sector, including any held or targeted one the shared list doesn't have */
+	const sectorOptions = computed(() =>
 	{
-		const targeted = new Set(
-			props.sectors.filter((s) =>
-			{
-				return s.target_percent !== null;
-			}).map((s) =>
-			{
-				return s.sector;
-			})
-		);
-
-		return (appStore.sectors || []).filter((s) =>
-		{
-			return !targeted.has(s);
-		});
+		return [
+			...new Set([
+				...(appStore.sectors || []),
+				...props.sectors.map((s) => s.sector),
+			]),
+		];
 	});
 
-	const isDirty = (row) =>
+	/** The picked sector's saved target, or null when it has none */
+	const selectedTarget = computed(() =>
 	{
-		const draft = drafts.value[row.sector];
+		const found = props.sectors.find((s) => s.sector === selectedSector.value);
 
-		if (draft === "" || draft === null || draft === undefined) return false;
+		return found && found.target_percent !== null ? Number(found.target_percent) : null;
+	});
 
-		return row.target === null || Number(draft) !== row.target;
-	};
-
-	// Reset drafts whenever fresh data arrives
-	watch(
-		() =>
-		{
-			return props.sectors;
-		},
-		(sectors) =>
-		{
-			drafts.value = Object.fromEntries(
-				sectors.map((s) =>
-				{
-					return [
-						s.sector,
-						s.target_percent === null ? "" : Number(s.target_percent),
-					];
-				})
-			);
-		},
-		{ immediate: true }
-	);
-
-	const saveTarget = async (sector) =>
+	// Start from the saved target, so updating means changing the number shown
+	watch([selectedSector, selectedTarget], () =>
 	{
-		if (!appStore.loggedIn) return;
+		addSectorAllocation.value = selectedTarget.value ?? 10;
+	});
 
-		requestError.value = "";
-		saving.value = sector;
-
-		try
-		{
-			await setSectorAllocation(props.portfolio_id, sector, drafts.value[sector]);
-
-			emit("targets-changed");
-		}
-		catch (error)
-		{
-			requestError.value = errorMessage(error, "Couldn't save the target.");
-		}
-		finally
-		{
-			saving.value = null;
-		}
-	};
-
-	const removeTarget = async (sector) =>
+	const removeTarget = async () =>
 	{
 		if (!appStore.loggedIn) return;
 
@@ -283,7 +208,7 @@
 
 		try
 		{
-			await deleteSectorAllocation(props.portfolio_id, sector);
+			await deleteSectorAllocation(props.portfolio_id, selectedSector.value);
 
 			emit("targets-changed");
 		}
@@ -306,17 +231,21 @@
 			return;
 		}
 
+		saving.value = true;
+
 		try
 		{
 			await setSectorAllocation(props.portfolio_id, selectedSector.value, addSectorAllocation.value);
-
-			selectedSector.value = null;
 
 			emit("targets-changed");
 		}
 		catch (error)
 		{
-			requestError.value = errorMessage(error, "Couldn't add the target.");
+			requestError.value = errorMessage(error, "Couldn't save the target.");
+		}
+		finally
+		{
+			saving.value = false;
 		}
 	};
 </script>
@@ -409,32 +338,9 @@
 		margin-left: 4px;
 	}
 
-	.gauge__edit {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 32px;
-	}
-
-	.gauge__input {
-		width: 76px;
-		padding: 4px 8px;
-		text-align: right;
-		color: $lavender;
-		font-weight: 500;
-		background: rgba($abyss, 0.6);
-		border: 1px solid $grid;
-		outline: none;
-
-		&:focus {
-			border-color: $lavender;
-			box-shadow: 0 0 0 3px rgba($lavender, 0.18);
-		}
-	}
-
 	.add-target {
 		display: grid;
-		grid-template-columns: 1fr 160px auto;
+		grid-template-columns: 1fr 160px auto auto;
 		gap: 12px;
 		align-items: center;
 		margin-bottom: 32px;
