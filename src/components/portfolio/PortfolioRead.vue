@@ -47,6 +47,7 @@
 					<PortfolioAllocationSectorReadAll
 						:portfolio_id="id"
 						:sectors="sectors"
+						:industries="industries"
 						@targets-changed="getPortfolio"
 					>
 						<PortfolioPie

@@ -37,6 +37,51 @@
 			</VBtn>
 		</form>
 
+		<form class="add-target" @submit.prevent="saveIndustryTarget" novalidate>
+			<h3 class="hud-section-title add-target__title">Set or update an industry target (optional)</h3>
+
+			<VAutocomplete
+				v-model="selectedIndustry"
+				variant="outlined"
+				:items="industryOptions"
+				label="Industry"
+				hide-details
+				class="add-target__industry"
+			/>
+
+			<VTextField
+				v-model="industryPercent"
+				label="Target"
+				suffix="%"
+				type="number"
+				step="any"
+				hide-details
+				class="add-target__pct"
+				@blur="industryPercent = clampPercent(industryPercent)"
+			/>
+
+			<VBtn
+				type="submit"
+				color="primary"
+				variant="flat"
+				size="large"
+				class="add-target__btn"
+				:loading="savingIndustry"
+			>
+				{{ selectedIndustryTarget === null ? "Add target" : "Update target" }}
+			</VBtn>
+
+			<VBtn
+				v-if="selectedIndustryTarget !== null"
+				variant="text"
+				size="large"
+				class="add-target__btn"
+				@click="removeIndustryTarget"
+			>
+				Remove
+			</VBtn>
+		</form>
+
 		<p v-if="requestError" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
 
 		<slot/>
@@ -84,9 +129,16 @@
 </template>
 
 <script setup>
-	import { computed, ref, watch } from "vue";
+	import { computed, onMounted, ref, watch } from "vue";
 
-	import { deleteSectorAllocation, errorMessage, setSectorAllocation } from "@/api";
+	import {
+		deleteIndustryAllocation,
+		deleteSectorAllocation,
+		errorMessage,
+		getIndustries,
+		setIndustryAllocation,
+		setSectorAllocation,
+	} from "@/api";
 	import DriftGauge from "@/components/DriftGauge.vue";
 	import useAppStore from "@/stores/App";
 
@@ -100,6 +152,15 @@
 		],
 		// [{ sector, actual_percent, target_percent }] from the portfolio detail
 		sectors: {
+			type: Array,
+			default: () =>
+			{
+				return [
+				];
+			},
+		},
+		// [{ industry, actual_percent, target_percent }] from the portfolio detail
+		industries: {
 			type: Array,
 			default: () =>
 			{
@@ -199,6 +260,97 @@
 	{
 		addSectorAllocation.value = selectedTarget.value ?? 10;
 	});
+
+	const allIndustries = ref([
+	]);
+	const selectedIndustry = ref(null);
+	const industryPercent = ref(10);
+	const savingIndustry = ref(false);
+
+	/** Every industry, including any held or targeted one the fetched list doesn't have */
+	const industryOptions = computed(() =>
+	{
+		return [
+			...new Set([
+				...allIndustries.value,
+				...props.industries.map((i) => i.industry),
+			]),
+		];
+	});
+
+	const selectedIndustryTarget = computed(() =>
+	{
+		const found = props.industries.find((i) => i.industry === selectedIndustry.value);
+
+		return found && found.target_percent !== null ? Number(found.target_percent) : null;
+	});
+
+	watch([selectedIndustry, selectedIndustryTarget], () =>
+	{
+		industryPercent.value = selectedIndustryTarget.value ?? 10;
+	});
+
+	onMounted(async () =>
+	{
+		try
+		{
+			allIndustries.value = await getIndustries();
+		}
+		catch (error)
+		{
+			// The industries already in the portfolio can still be picked
+			console.warn(errorMessage(error, "Couldn't load the industry list."));
+		}
+	});
+
+	const saveIndustryTarget = async () =>
+	{
+		if (!appStore.loggedIn) return;
+
+		requestError.value = "";
+
+		if (!selectedIndustry.value)
+		{
+			requestError.value = "Choose an industry first.";
+
+			return;
+		}
+
+		savingIndustry.value = true;
+
+		try
+		{
+			await setIndustryAllocation(props.portfolio_id, selectedIndustry.value, industryPercent.value);
+
+			emit("targets-changed");
+		}
+		catch (error)
+		{
+			requestError.value = errorMessage(error, "Couldn't save the target.");
+		}
+		finally
+		{
+			savingIndustry.value = false;
+		}
+	};
+
+	const removeIndustryTarget = async () =>
+	{
+		if (!appStore.loggedIn) return;
+
+		requestError.value = "";
+
+		try
+		{
+			await deleteIndustryAllocation(props.portfolio_id, selectedIndustry.value);
+
+			emit("targets-changed");
+		}
+		catch (error)
+		{
+			requestError.value = errorMessage(error, "Couldn't remove the target.");
+		}
+	};
 
 	const removeTarget = async () =>
 	{
@@ -343,7 +495,7 @@
 		grid-template-columns: 1fr 160px auto auto;
 		gap: 12px;
 		align-items: center;
-		margin-bottom: 32px;
+		margin-bottom: 16px;
 		padding: 20px;
 		border: 1px dashed $grid;
 	}

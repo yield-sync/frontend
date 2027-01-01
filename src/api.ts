@@ -318,6 +318,12 @@ export async function getSectors(): Promise<string[]>
 }
 
 
+export async function getIndustries(): Promise<string[]>
+{
+	return (await http.get<string[]>("/industry")).data;
+}
+
+
 /* User */
 
 export async function login(email: string, password: string): Promise<{ token: string, user: User }>
