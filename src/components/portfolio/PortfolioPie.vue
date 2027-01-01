@@ -5,6 +5,7 @@
 
 			<div class="hud-seg" role="group" aria-label="Slice by">
 				<button type="button" :aria-pressed="sliceBy === 'sector'" @click="sliceBy = 'sector'">Sector</button>
+				<button type="button" :aria-pressed="sliceBy === 'industry'" @click="sliceBy = 'industry'">Industry</button>
 				<button type="button" :aria-pressed="sliceBy === 'position'" @click="sliceBy = 'position'">Position</button>
 			</div>
 		</div>
@@ -19,33 +20,33 @@
 
 			<figure v-show="showTarget" class="pie__chart">
 				<div class="pie__canvas">
-					<canvas ref="targetRef" role="img" aria-label="Target allocation by sector"></canvas>
+					<canvas ref="targetRef" role="img" :aria-label="`Target allocation by ${sliceBy}`"></canvas>
 				</div>
 				<figcaption>Target</figcaption>
 			</figure>
 
-			<ul class="pie__legend" :class="{ 'pie__legend--target': bySector }">
-				<li v-if="bySector" class="pie__columns">
+			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
+				<li v-if="hasColumns" class="pie__columns">
 					<span></span>
 					<span></span>
 					<span>Current</span>
 					<span>Target</span>
 				</li>
-				<li v-for="slice in slices" :key="slice.label">
+				<li v-for="slice in legend" :key="slice.label">
 					<span class="pie__swatch" :style="{ background: slice.color }"></span>
 					<span>{{ slice.label }}</span>
 					<span class="hud-num">{{ slice.value.toFixed(2) }}%</span>
-					<template v-if="bySector">
-						<form v-if="slice.sector" class="pie__edit" @submit.prevent="updateTarget(slice.sector)" novalidate>
+					<template v-if="hasColumns">
+						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
 							<input
-								v-model="drafts[slice.sector]"
+								v-model="drafts[slice.name]"
 								class="pie__input hud-num"
 								type="number"
 								step="any"
 								min="0"
 								max="100"
 								placeholder="—"
-								:aria-label="`${slice.sector} target percent`"
+								:aria-label="`${slice.name} target percent`"
 							/>
 							<span>%</span>
 							<VBtn
@@ -53,8 +54,8 @@
 								size="small"
 								color="primary"
 								variant="flat"
-								:disabled="!isChanged(slice.sector)"
-								:loading="saving === slice.sector"
+								:disabled="!isChanged(slice.name)"
+								:loading="saving === slice.name"
 							>
 								Update
 							</VBtn>
@@ -67,8 +68,12 @@
 
 		<p v-if="requestError" class="hud-alert mt-3" role="alert">{{ requestError }}</p>
 
-		<p v-if="bySector && !hasTargets" class="hud-muted mt-3">
-			Set a sector target to see the target chart.
+		<p v-if="hasColumns && !hasTargets" class="hud-muted mt-3">
+			Set a {{ sliceBy }} target to see the target chart.
+		</p>
+
+		<p v-if="sliceBy === 'industry'" class="hud-muted mt-3">
+			Industry targets are optional. Clear one and press Update to remove it.
 		</p>
 	</section>
 </template>
@@ -77,7 +82,13 @@
 	import { ArcElement, Chart, PieController, Tooltip } from "chart.js";
 	import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-	import { errorMessage, setSectorAllocation } from "@/api";
+	import {
+		deleteIndustryAllocation,
+		deleteSectorAllocation,
+		errorMessage,
+		setIndustryAllocation,
+		setSectorAllocation,
+	} from "@/api";
 	import { chartColors } from "@/plugins/chart-theme";
 
 
@@ -98,14 +109,34 @@
 			type: Array,
 			required: true,
 		},
+		industries: {
+			type: Array,
+			required: true,
+		},
 	});
 
 	const emit = defineEmits(["targets-changed"]);
 
 	const sliceBy = ref("sector");
-	const bySector = computed(() => sliceBy.value === "sector");
 
-	// Target per sector, as typed
+	/** Sectors and industries have targets; positions don't */
+	const hasColumns = computed(() => sliceBy.value !== "position");
+
+	const groups = computed(() =>
+	{
+		const source = sliceBy.value === "industry" ? props.industries : props.sectors;
+
+		return source.map((g) =>
+		{
+			return {
+				name: sliceBy.value === "industry" ? g.industry : g.sector,
+				value: Number(g.actual_percent),
+				target: g.target_percent === null ? null : Number(g.target_percent),
+			};
+		});
+	});
+
+	// Target per sector or industry, as typed
 	const drafts = ref({});
 	const saving = ref(null);
 	const requestError = ref("");
@@ -115,49 +146,59 @@
 	let currentChart = null;
 	let targetChart = null;
 
-	const hasTargets = computed(() => props.sectors.some((s) => Number(s.target_percent) > 0));
+	const hasTargets = computed(() => groups.value.some((g) => g.target > 0));
 
-	/** Targets are set per sector, so there is no target chart by position */
-	const showTarget = computed(() => bySector.value && hasTargets.value);
+	const showTarget = computed(() => hasColumns.value && hasTargets.value);
 
-	const savedTarget = (sector) =>
+	const savedTarget = (name) =>
 	{
-		const found = props.sectors.find((s) => s.sector === sector);
-
-		return found && found.target_percent !== null ? Number(found.target_percent) : null;
+		return groups.value.find((g) => g.name === name)?.target ?? null;
 	};
 
-	const isChanged = (sector) =>
+	/** An emptied input counts as a change when there is a target to remove */
+	const isChanged = (name) =>
 	{
-		const draft = drafts.value[sector];
+		const draft = drafts.value[name];
 
-		if (draft === "" || draft === null || draft === undefined) return false;
+		if (draft === "" || draft === null || draft === undefined) return savedTarget(name) !== null;
 
-		return Number(draft) !== savedTarget(sector);
+		return Number(draft) !== savedTarget(name);
 	};
 
-	// Reset the inputs whenever fresh data arrives
+	// Reset the inputs whenever fresh data arrives or the view changes
 	watch(
-		() => props.sectors,
-		(sectors) =>
+		groups,
+		(list) =>
 		{
-			drafts.value = Object.fromEntries(sectors.map((s) => [s.sector, savedTarget(s.sector) ?? ""]));
+			drafts.value = Object.fromEntries(list.map((g) => [g.name, g.target ?? ""]));
 		},
 		{ immediate: true }
 	);
 
-	const updateTarget = async (sector) =>
+	const updateTarget = async (name) =>
 	{
-		if (!isChanged(sector)) return;
+		if (!isChanged(name)) return;
+
+		const byIndustry = sliceBy.value === "industry";
+		const draft = drafts.value[name];
 
 		requestError.value = "";
-		saving.value = sector;
+		saving.value = name;
 
 		try
 		{
-			const percent = Math.min(100, Math.max(0, Number(drafts.value[sector])));
+			if (draft === "" || draft === null)
+			{
+				const remove = byIndustry ? deleteIndustryAllocation : deleteSectorAllocation;
 
-			await setSectorAllocation(props.portfolioId, sector, percent);
+				await remove(props.portfolioId, name);
+			}
+			else
+			{
+				const save = byIndustry ? setIndustryAllocation : setSectorAllocation;
+
+				await save(props.portfolioId, name, Math.min(100, Math.max(0, Number(draft))));
+			}
 
 			emit("targets-changed");
 		}
@@ -171,48 +212,58 @@
 		}
 	};
 
-	/** One entry per slice with its current and target percent, so both charts give a sector the same color */
-	const slices = computed(() =>
+	/** Every row of the list, colored like its slice */
+	const rows = computed(() =>
 	{
-		const rows = sliceBy.value === "sector"
-			? props.sectors.map((s) =>
-			{
-				const target = Number(s.target_percent ?? 0);
-
-				return { label: s.sector, sector: s.sector, value: Number(s.actual_percent), target };
-			})
+		const source = hasColumns.value
+			? groups.value.map((g) => ({ label: g.name, name: g.name, value: g.value, target: g.target ?? 0 }))
 			: props.positions.map((p) =>
 			{
 				return { label: p.symbol?.toUpperCase() || p.name, value: Number(p.percent_allocation), target: 0 };
 			});
 
-		const sorted = rows.filter((r) => r.value > 0 || r.target > 0).sort(
-			(a, b) => b.value - a.value || b.target - a.target
-		);
+		// A group with a target of 0 stays listed so it can still be edited
+		const listed = source.filter((r) => r.value > 0 || r.target > 0 || savedTarget(r.name) !== null);
+
+		listed.sort((a, b) => b.value - a.value || b.target - a.target);
 
 		// Only eight colors stay distinct, so the smallest share the last one
-		if (sorted.length > SLICE_COLORS.length)
-		{
-			const rest = sorted.splice(SLICE_COLORS.length - 1);
+		const last = SLICE_COLORS.length - 1;
 
-			sorted.push({
-				label: sliceBy.value === "sector" ? "Other sectors" : "Other holdings",
+		return listed.map((r, i) => ({ ...r, color: SLICE_COLORS[Math.min(i, last)] }));
+	});
+
+	const unallocatedRow = computed(() =>
+	{
+		const unallocated = Math.max(0, 100 - rows.value.reduce((sum, r) => sum + r.value, 0));
+		const targeted = rows.value.reduce((sum, r) => sum + r.target, 0);
+		const untargeted = hasColumns.value ? Math.max(0, 100 - targeted) : 0;
+
+		if (unallocated <= 0.005 && untargeted <= 0.005) return null;
+
+		return { label: "Unallocated", value: unallocated, target: untargeted, color: chartColors.tick };
+	});
+
+	const legend = computed(() => (unallocatedRow.value ? [...rows.value, unallocatedRow.value] : rows.value));
+
+	/** The pies fold everything past the eighth color into one slice */
+	const slices = computed(() =>
+	{
+		const result = [...rows.value];
+
+		if (result.length > SLICE_COLORS.length)
+		{
+			const rest = result.splice(SLICE_COLORS.length - 1);
+
+			result.push({
+				label: { sector: "Other sectors", industry: "Other industries", position: "Other holdings" }[sliceBy.value],
 				value: rest.reduce((sum, r) => sum + r.value, 0),
 				target: rest.reduce((sum, r) => sum + r.target, 0),
+				color: rest[0].color,
 			});
 		}
 
-		const result = sorted.map((r, i) => ({ ...r, color: SLICE_COLORS[i] }));
-
-		const unallocated = Math.max(0, 100 - result.reduce((sum, r) => sum + r.value, 0));
-		const untargeted = bySector.value ? Math.max(0, 100 - result.reduce((sum, r) => sum + r.target, 0)) : 0;
-
-		if (unallocated > 0.005 || untargeted > 0.005)
-		{
-			result.push({ label: "Unallocated", value: unallocated, target: untargeted, color: chartColors.tick });
-		}
-
-		return result;
+		return unallocatedRow.value ? [...result, unallocatedRow.value] : result;
 	});
 
 	/**

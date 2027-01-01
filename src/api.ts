@@ -62,11 +62,20 @@ export type SectorSummary = {
 	target_percent: number | null,
 };
 
+export type IndustrySummary = {
+	industry: string,
+	/** Sum of position percent_allocation in this industry */
+	actual_percent: number,
+	/** Optional; null when none is set */
+	target_percent: number | null,
+};
+
 export type PortfolioDetail = {
 	portfolio: Portfolio,
 	positions: Position[],
 	total_percent_allocation: number,
 	sectors: SectorSummary[],
+	industries: IndustrySummary[],
 };
 
 export type SectorAllocation = {
@@ -434,6 +443,24 @@ export async function setSectorAllocation(
 export async function deleteSectorAllocation(portfolioId: number | string, sector: string): Promise<void>
 {
 	await http.delete(`/portfolio/${portfolioId}/sector-allocation/${encodeURIComponent(sector)}`);
+}
+
+
+export async function setIndustryAllocation(
+	portfolioId: number | string,
+	industry: string,
+	percentAllocation: number | string,
+): Promise<void>
+{
+	await http.put(
+		`/portfolio/${portfolioId}/industry-allocation/${encodeURIComponent(industry)}`,
+		{ percent_allocation: num(percentAllocation) }
+	);
+}
+
+export async function deleteIndustryAllocation(portfolioId: number | string, industry: string): Promise<void>
+{
+	await http.delete(`/portfolio/${portfolioId}/industry-allocation/${encodeURIComponent(industry)}`);
 }
 
 
