@@ -51,7 +51,7 @@
 				</form>
 
 				<form v-if="view === 'industry'" class="add-target" @submit.prevent="saveIndustryTarget" novalidate>
-					<h3 class="hud-section-title add-target__title">Set or update an industry target (optional)</h3>
+					<h3 class="hud-section-title add-target__title">Set or update an industry target (% of its sector, optional)</h3>
 
 					<VAutocomplete
 						v-model="selectedIndustry"
@@ -140,7 +140,7 @@
 				];
 			},
 		},
-		// [{ industry, actual_percent, target_percent }] from the portfolio detail
+		// [{ industry, sector, actual_percent, target_percent }] from the portfolio detail
 		industries: {
 			type: Array,
 			default: () =>

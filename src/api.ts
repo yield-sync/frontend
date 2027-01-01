@@ -64,7 +64,9 @@ export type SectorSummary = {
 
 export type IndustrySummary = {
 	industry: string,
-	/** Sum of position percent_allocation in this industry */
+	/** The sector the industry belongs to */
+	sector: string,
+	/** This industry's share of its sector, 0 to 100 */
 	actual_percent: number,
 	/** Optional; null when none is set */
 	target_percent: number | null,
