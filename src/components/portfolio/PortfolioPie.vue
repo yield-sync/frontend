@@ -63,6 +63,7 @@
 								size="small"
 								color="primary"
 								variant="flat"
+								:class="{ 'pie__save--idle': !isChanged(slice.name) }"
 								:disabled="!isChanged(slice.name)"
 								:loading="saving === slice.name"
 							>
@@ -398,17 +399,19 @@
 		flex-wrap: wrap;
 		align-items: flex-start;
 		justify-content: center;
-		gap: 48px;
+		gap: 24px;
 	}
 
+	// Two rows, one column, left of the table: target above current
 	.pie__charts {
-		display: flex;
-		flex-direction: column;
-		gap: 24px;
+		display: grid;
+		grid-template-columns: 1fr;
+		border: 1px dashed $grid;
 	}
 
 	.pie__chart {
 		margin: 0;
+		padding: 20px;
 		text-align: center;
 
 		figcaption {
@@ -416,10 +419,15 @@
 		}
 	}
 
+	// The line between the two cells, only when both charts show
+	.pie__chart:not([style*="display: none"]) + .pie__chart {
+		border-top: 1px dashed $grid;
+	}
+
 	.pie__canvas {
 		position: relative;
-		width: 260px;
-		height: 260px;
+		width: 220px;
+		height: 220px;
 	}
 
 	.pie__legend {
@@ -479,19 +487,23 @@
 		width: 70px;
 		padding: 4px 8px;
 		text-align: right;
-		color: $lavender;
+		color: white;
 		background: rgba($abyss, 0.6);
 		border: 1px solid $grid;
 		outline: none;
 
 		&:focus {
-			border-color: $lavender;
+			border-color: white;
 		}
 	}
 
 	.pie__swatch {
 		width: 12px;
 		height: 12px;
+	}
+
+	.pie__save--idle {
+		visibility: hidden;
 	}
 
 	// Green when below the target, red when over it
@@ -534,7 +546,7 @@
 	// Bar colors, as the heading of the bar column
 	.pie__key {
 		display: flex;
-		justify-content: space-between;
+		gap: 14px;
 		list-style: none;
 		padding: 0;
 		font-size: 0.75rem;
@@ -578,11 +590,10 @@
 	}
 
 	.pie__legend--target {
-		border: 1px solid $grid;
-		border-bottom: 0;
+		border-top: 0;
 
 		> li {
-			grid-template-columns: 36px 180px minmax(190px, 1fr) minmax(96px, 1fr) minmax(136px, 1fr) 232px;
+			grid-template-columns: 36px 190px 176px 96px 132px minmax(216px, 1fr);
 			column-gap: 0;
 			padding: 0;
 		}
@@ -604,14 +615,6 @@
 			padding: 4px 12px;
 		}
 
-		> li > .pie__status,
-		> li > .pie__drift,
-		> li > .pie__current,
-		> li > .pie__edit,
-		> li > .pie__fixed {
-			border-left: 1px solid $grid;
-		}
-
 		> li > .pie__drift:not(.pie__key) {
 			flex-direction: column;
 			align-items: stretch;
@@ -619,19 +622,17 @@
 			padding: 4px 16px;
 		}
 
-		> li > .pie__current {
-			justify-content: flex-end;
-		}
 
 		> li > .pie__key {
-			gap: 6px;
-			padding: 4px 6px;
+			gap: 10px;
+			padding-right: 0;
 		}
 	}
 
 	// On a narrow screen each row stacks: name, then the numbers, then the bar
 	@media (max-width: 980px) {
 		.pie__legend {
+			flex-basis: 100%;
 			min-width: 0;
 			width: 100%;
 		}
@@ -660,6 +661,10 @@
 		.pie__legend--target > li > .pie__fixed {
 			min-height: 0;
 			border-left: 0;
+		}
+
+		.pie__key {
+			flex-wrap: wrap;
 		}
 
 		.pie__legend--target > li.pie__columns > .pie__status {
