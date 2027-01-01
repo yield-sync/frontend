@@ -31,15 +31,19 @@
 
 			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
 				<li v-if="hasColumns" class="pie__columns">
-					<span></span>
-					<span></span>
-					<span>Current</span>
-					<span>Target</span>
+					<span class="pie__current">Current</span>
+					<span class="pie__fixed">Target</span>
 				</li>
 				<li v-for="slice in legend" :key="slice.label">
 					<span class="pie__swatch" :style="{ background: slice.color }"></span>
-					<span>{{ slice.label }}</span>
-					<span class="hud-num">{{ slice.value.toFixed(2) }}%</span>
+					<span class="pie__name">{{ slice.label }}</span>
+					<div v-if="hasColumns" class="pie__drift">
+						<template v-if="slice.drift">
+							<DriftGauge :allocated="slice.value" :target="slice.drift.target" :label="slice.drift.ariaLabel"/>
+							<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
+						</template>
+					</div>
+					<span class="pie__current hud-num">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
 							<input
@@ -64,12 +68,8 @@
 								Update
 							</VBtn>
 						</form>
-						<span v-else class="hud-num">{{ slice.target.toFixed(2) }}%</span>
+						<span v-else class="pie__fixed hud-num">{{ slice.target.toFixed(2) }}%</span>
 					</template>
-					<div v-if="slice.drift" class="pie__drift">
-						<DriftGauge :allocated="slice.value" :target="slice.drift.target" :label="slice.drift.ariaLabel"/>
-						<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
-					</div>
 				</li>
 			</ul>
 		</div>
@@ -431,13 +431,35 @@
 		}
 	}
 
-	.pie__legend--target li {
-		grid-template-columns: 12px 1fr 72px 190px;
-		text-align: right;
+	// Name, drift bar, current, target
+	.pie__legend--target {
+		flex: 0 1 auto;
+		min-width: 560px;
 
-		span:nth-child(2) {
-			text-align: left;
+		li {
+			grid-template-columns: 12px 170px 200px 72px 190px;
+			grid-template-areas: "swatch name drift current target";
+			column-gap: 16px;
+			text-align: right;
 		}
+	}
+
+	.pie__legend--target .pie__swatch {
+		grid-area: swatch;
+	}
+
+	.pie__name {
+		grid-area: name;
+		text-align: left;
+	}
+
+	.pie__current {
+		grid-area: current;
+	}
+
+	.pie__edit,
+	.pie__fixed {
+		grid-area: target;
 	}
 
 	.pie__edit {
@@ -466,19 +488,14 @@
 		height: 12px;
 	}
 
-	// Second line of a row, under the name and the numbers
 	.pie__drift {
-		grid-column: 2 / -1;
-		display: grid;
-		grid-template-columns: 1fr 110px;
-		align-items: center;
-		gap: 12px;
-		padding-bottom: 6px;
+		grid-area: drift;
 	}
 
 	.pie__status {
-		font-size: 0.8125rem;
-		text-align: right;
+		display: block;
+		margin-top: 4px;
+		font-size: 0.75rem;
 		color: $fog;
 
 		&.is-ok {
@@ -497,7 +514,7 @@
 	.pie__key {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: flex-end;
+		justify-content: center;
 		gap: 16px;
 		list-style: none;
 		padding: 0;
@@ -526,7 +543,7 @@
 		border: 1px dashed $amber;
 	}
 
-	// On a phone the name takes its own line, so the numbers and Update button fit
+	// On a narrow screen each row stacks: name, then the numbers, then the bar
 	@media (max-width: 640px) {
 		.pie__legend {
 			min-width: 0;
@@ -534,30 +551,19 @@
 		}
 
 		.pie__legend--target li {
-			grid-template-columns: 12px 1fr 190px;
-
-			> span:nth-child(2) {
-				grid-column: 2 / -1;
-			}
-
-			> span:nth-child(3) {
-				grid-column: 2;
-				text-align: left;
-			}
-
-			> span.hud-num:last-child {
-				grid-column: 3;
-			}
+			grid-template-columns: 12px minmax(0, 1fr) 190px;
+			grid-template-areas:
+				"swatch name name"
+				". current target"
+				". drift drift";
 		}
 
 		.pie__legend--target li.pie__columns {
-			> span:nth-child(-n + 2) {
-				display: none;
-			}
+			grid-template-areas: ". current target";
+		}
 
-			> span:nth-child(3) {
-				grid-column: 2;
-			}
+		.pie__current {
+			text-align: left;
 		}
 	}
 </style>
