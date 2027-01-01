@@ -434,7 +434,7 @@
 	// Name, drift bar, current, target
 	.pie__legend--target {
 		flex: 0 1 auto;
-		min-width: 560px;
+		min-width: 778px;
 
 		> li {
 			grid-template-columns: 12px 170px 240px 72px 190px;
@@ -563,6 +563,59 @@
 		border: 1px dashed $amber;
 	}
 
+	// Grid lines, so a row and its numbers are easy to follow
+	.pie__legend {
+		border-top: 1px solid $grid;
+
+		> li {
+			border-bottom: 1px solid $grid;
+		}
+	}
+
+	.pie__legend--target {
+		border: 1px solid $grid;
+		border-bottom: 0;
+
+		> li {
+			grid-template-columns: 36px 190px 240px 96px 214px;
+			column-gap: 0;
+			padding: 0;
+		}
+
+		> li > .pie__swatch {
+			justify-self: center;
+		}
+
+		> li > .pie__name,
+		> li > .pie__drift,
+		> li > .pie__current,
+		> li > .pie__edit,
+		> li > .pie__fixed {
+			align-self: stretch;
+			display: flex;
+			align-items: center;
+			min-height: 45px;
+			padding: 4px 12px;
+		}
+
+		> li > .pie__drift,
+		> li > .pie__current,
+		> li > .pie__edit,
+		> li > .pie__fixed {
+			border-left: 1px solid $grid;
+		}
+
+		> li > .pie__drift:not(.pie__key) {
+			flex-direction: column;
+			align-items: stretch;
+			justify-content: center;
+		}
+
+		> li > .pie__current {
+			justify-content: flex-end;
+		}
+	}
+
 	// On a narrow screen each row stacks: name, then the numbers, then the bar
 	@media (max-width: 860px) {
 		.pie__legend {
@@ -571,7 +624,7 @@
 		}
 
 		.pie__legend--target > li {
-			grid-template-columns: 12px minmax(0, 1fr) 190px;
+			grid-template-columns: 36px minmax(0, 1fr) 190px;
 			grid-template-areas:
 				"swatch name name"
 				". current target"
@@ -585,8 +638,17 @@
 				". current target";
 		}
 
-		.pie__current {
-			text-align: left;
+		.pie__legend--target > li > .pie__name,
+		.pie__legend--target > li > .pie__drift,
+		.pie__legend--target > li > .pie__current,
+		.pie__legend--target > li > .pie__edit,
+		.pie__legend--target > li > .pie__fixed {
+			min-height: 0;
+			border-left: 0;
+		}
+
+		.pie__legend--target > li > .pie__current {
+			justify-content: flex-start;
 		}
 	}
 </style>
