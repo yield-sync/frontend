@@ -399,22 +399,19 @@
 		flex-wrap: wrap;
 		align-items: flex-start;
 		justify-content: center;
-		gap: 16px;
+		gap: 24px;
 	}
 
-	// One row, a cell per chart
+	// Two rows, one column, left of the table: target above current
 	.pie__charts {
-		flex-basis: 100%;
 		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(0, 1fr);
-		gap: 16px;
-		padding: 20px;
+		grid-template-columns: 1fr;
 		border: 1px dashed $grid;
 	}
 
 	.pie__chart {
 		margin: 0;
+		padding: 20px;
 		text-align: center;
 
 		figcaption {
@@ -422,12 +419,15 @@
 		}
 	}
 
+	// The line between the two cells, only when both charts show
+	.pie__chart:not([style*="display: none"]) + .pie__chart {
+		border-top: 1px dashed $grid;
+	}
+
 	.pie__canvas {
 		position: relative;
-		width: 100%;
-		max-width: 220px;
+		width: 220px;
 		height: 220px;
-		margin: 0 auto;
 	}
 
 	.pie__legend {
@@ -593,7 +593,7 @@
 		border-top: 0;
 
 		> li {
-			grid-template-columns: 36px 190px 184px 100px 140px minmax(216px, 1fr);
+			grid-template-columns: 36px 190px 176px 96px 132px minmax(216px, 1fr);
 			column-gap: 0;
 			padding: 0;
 		}
@@ -624,7 +624,8 @@
 
 
 		> li > .pie__key {
-			padding-left: 16px;
+			gap: 10px;
+			padding-right: 0;
 		}
 	}
 
