@@ -10,20 +10,24 @@
 			</div>
 		</div>
 
-		<div class="pie__body">
-			<figure class="pie__chart">
-				<div class="pie__canvas">
-					<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
-				</div>
-				<figcaption v-if="showTarget">Current</figcaption>
-			</figure>
+		<slot name="form" :view="sliceBy"/>
 
-			<figure v-show="showTarget" class="pie__chart">
-				<div class="pie__canvas">
-					<canvas ref="targetRef" role="img" :aria-label="`Target allocation by ${sliceBy}`"></canvas>
-				</div>
-				<figcaption>Target</figcaption>
-			</figure>
+		<div class="pie__body">
+			<div v-show="positions.length" class="pie__charts">
+				<figure class="pie__chart">
+					<div class="pie__canvas">
+						<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
+					</div>
+					<figcaption v-if="showTarget">Current</figcaption>
+				</figure>
+
+				<figure v-show="showTarget" class="pie__chart">
+					<div class="pie__canvas">
+						<canvas ref="targetRef" role="img" :aria-label="`Target allocation by ${sliceBy}`"></canvas>
+					</div>
+					<figcaption>Target</figcaption>
+				</figure>
+			</div>
 
 			<ul class="pie__legend" :class="{ 'pie__legend--target': hasColumns }">
 				<li v-if="hasColumns" class="pie__columns">
@@ -62,9 +66,24 @@
 						</form>
 						<span v-else class="hud-num">{{ slice.target.toFixed(2) }}%</span>
 					</template>
+					<div v-if="slice.drift" class="pie__drift">
+						<DriftGauge :allocated="slice.value" :target="slice.drift.target" :label="slice.drift.ariaLabel"/>
+						<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
+					</div>
 				</li>
 			</ul>
 		</div>
+
+		<p v-if="!legend.length" class="hud-muted mt-3">
+			Nothing to compare yet. Add holdings or set a target to see how your portfolio lines up.
+		</p>
+
+		<ul v-if="hasColumns && legend.length" class="pie__key" aria-label="Drift bar colors">
+			<li><span class="pie__swatch pie__swatch--actual"></span>Allocated</li>
+			<li><span class="pie__swatch pie__swatch--target"></span>Target</li>
+			<li><span class="pie__swatch pie__swatch--over"></span>Over</li>
+			<li><span class="pie__swatch pie__swatch--under"></span>Under</li>
+		</ul>
 
 		<p v-if="requestError" class="hud-alert mt-3" role="alert">{{ requestError }}</p>
 
@@ -89,12 +108,16 @@
 		setIndustryAllocation,
 		setSectorAllocation,
 	} from "@/api";
+	import DriftGauge from "@/components/DriftGauge.vue";
 	import { chartColors } from "@/plugins/chart-theme";
 
 
 	Chart.register(ArcElement, PieController, Tooltip);
 
 	const SLICE_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+
+	/** Drift within this many points counts as on target */
+	const ON_TARGET_TOLERANCE = 1;
 
 	const props = defineProps({
 		portfolioId: {
@@ -212,6 +235,25 @@
 		}
 	};
 
+	/** How far a sector or industry is from its target, for the bar under its row */
+	const driftOf = (name, actual) =>
+	{
+		const target = savedTarget(name);
+		const percent = (n) => `${n.toFixed(2)}%`;
+		const ariaLabel = `${name}: ${percent(actual)} allocated`;
+
+		if (target === null) return { target, status: "none", text: "No target", ariaLabel: `${ariaLabel}, no target` };
+
+		const drift = Math.round((actual - target) * 100) / 100;
+		const result = { target, status: "ok", text: "On target", ariaLabel: `${ariaLabel}, target ${percent(target)}` };
+
+		if (Math.abs(drift) <= ON_TARGET_TOLERANCE) return result;
+
+		if (drift > 0) return { ...result, status: "over", text: `${percent(drift)} over` };
+
+		return { ...result, status: "under", text: `${percent(-drift)} under` };
+	};
+
 	/** Every row of the list, colored like its slice */
 	const rows = computed(() =>
 	{
@@ -230,7 +272,12 @@
 		// Only eight colors stay distinct, so the smallest share the last one
 		const last = SLICE_COLORS.length - 1;
 
-		return listed.map((r, i) => ({ ...r, color: SLICE_COLORS[Math.min(i, last)] }));
+		return listed.map((r, i) =>
+		{
+			const drift = hasColumns.value ? driftOf(r.name, r.value) : null;
+
+			return { ...r, drift, color: SLICE_COLORS[Math.min(i, last)] };
+		});
 	});
 
 	const unallocatedRow = computed(() =>
@@ -343,9 +390,15 @@
 	.pie__body {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: center;
 		gap: 40px;
+	}
+
+	.pie__charts {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
 	}
 
 	.pie__chart {
@@ -366,7 +419,6 @@
 	.pie__legend {
 		flex: 1;
 		min-width: 240px;
-		max-width: 520px;
 		list-style: none;
 		padding: 0;
 
@@ -412,5 +464,100 @@
 	.pie__swatch {
 		width: 12px;
 		height: 12px;
+	}
+
+	// Second line of a row, under the name and the numbers
+	.pie__drift {
+		grid-column: 2 / -1;
+		display: grid;
+		grid-template-columns: 1fr 110px;
+		align-items: center;
+		gap: 12px;
+		padding-bottom: 6px;
+	}
+
+	.pie__status {
+		font-size: 0.8125rem;
+		text-align: right;
+		color: $fog;
+
+		&.is-ok {
+			color: $sonar;
+		}
+
+		&.is-over {
+			color: $flare;
+		}
+
+		&.is-under {
+			color: $amber;
+		}
+	}
+
+	.pie__key {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 16px;
+		list-style: none;
+		padding: 0;
+		margin-top: 12px;
+
+		li {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+	}
+
+	.pie__swatch--actual {
+		background: $sonar;
+	}
+
+	.pie__swatch--target {
+		background: $lavender;
+	}
+
+	.pie__swatch--over {
+		background: $flare;
+	}
+
+	.pie__swatch--under {
+		border: 1px dashed $amber;
+	}
+
+	// On a phone the name takes its own line, so the numbers and Update button fit
+	@media (max-width: 640px) {
+		.pie__legend {
+			min-width: 0;
+			width: 100%;
+		}
+
+		.pie__legend--target li {
+			grid-template-columns: 12px 1fr 190px;
+
+			> span:nth-child(2) {
+				grid-column: 2 / -1;
+			}
+
+			> span:nth-child(3) {
+				grid-column: 2;
+				text-align: left;
+			}
+
+			> span.hud-num:last-child {
+				grid-column: 3;
+			}
+		}
+
+		.pie__legend--target li.pie__columns {
+			> span:nth-child(-n + 2) {
+				display: none;
+			}
+
+			> span:nth-child(3) {
+				grid-column: 2;
+			}
+		}
 	}
 </style>

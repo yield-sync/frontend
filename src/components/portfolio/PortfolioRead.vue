@@ -46,19 +46,11 @@
 				<VTabsWindowItem value="allocation">
 					<PortfolioAllocationSectorReadAll
 						:portfolio_id="id"
+						:positions="portfolioAssets"
 						:sectors="sectors"
 						:industries="industries"
 						@targets-changed="getPortfolio"
-					>
-						<PortfolioPie
-							v-if="portfolioAssets.length > 0"
-							:portfolio-id="id"
-							:positions="portfolioAssets"
-							:sectors="sectors"
-							:industries="industries"
-							@targets-changed="getPortfolio"
-						/>
-					</PortfolioAllocationSectorReadAll>
+					/>
 				</VTabsWindowItem>
 
 				<VTabsWindowItem value="holdings">
@@ -101,7 +93,6 @@
 	import PortfolioAssetsRead from "../portfolio-asset/PortfolioAssetsRead.vue";
 	import PortfolioAssetAddForm from "../portfolio-asset/PortfolioAssetAddForm.vue";
 	import PortfolioHeader from "./PortfolioHeader.vue";
-	import PortfolioPie from "./PortfolioPie.vue";
 	import ConfirmDialog from "./ConfirmDialog.vue";
 
 
