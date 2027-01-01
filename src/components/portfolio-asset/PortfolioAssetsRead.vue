@@ -13,6 +13,7 @@
 					<tr>
 						<th>Asset</th>
 						<th>Sector</th>
+						<th>Industry</th>
 						<th class="num">Target</th>
 						<th class="num">Balance</th>
 						<template v-if="hasPriced">
@@ -49,6 +50,10 @@
 								<span>{{ a.effective_sector }}</span>
 								<span v-if="a.sector_override" class="override" title="Sector override">override</span>
 							</td>
+							<td>
+								<span>{{ a.effective_industry }}</span>
+								<span v-if="a.industry_override" class="override" title="Industry override">override</span>
+							</td>
 							<td class="num hud-num target">{{ pct(a.percent_allocation) }}</td>
 							<td class="num hud-num">{{ Number(a.balance).toLocaleString(undefined, { maximumFractionDigits: 8 }) }}</td>
 							<template v-if="hasPriced">
@@ -69,7 +74,7 @@
 						</tr>
 
 						<tr v-if="editingId === a.id" class="edit-row">
-							<td :colspan="hasPriced ? 8 : 5">
+							<td :colspan="hasPriced ? 9 : 6">
 								<form class="edit" @submit.prevent="updatePorfolioAsset(a)" novalidate>
 									<VTextField
 										v-model="draft.percent_allocation"
@@ -94,7 +99,18 @@
 									<VSelect
 										v-model="draft.sector_override"
 										:items="sectorOptions(a)"
-										label="Sector"
+										:disabled="Boolean(draft.industry_override)"
+										:label="draft.industry_override ? 'Sector (set by industry)' : 'Sector'"
+										density="compact"
+										hide-details
+										class="edit__sector"
+									/>
+
+									<VAutocomplete
+										v-model="draft.industry_override"
+										:items="industryOptions(a)"
+										label="Industry"
+										variant="outlined"
 										density="compact"
 										hide-details
 										class="edit__sector"
@@ -140,9 +156,9 @@
 </template>
 
 <script setup>
-	import { computed, ref } from "vue";
+	import { computed, onMounted, ref } from "vue";
 
-	import { deletePosition, errorMessage, updatePosition } from "@/api";
+	import { deletePosition, errorMessage, getIndustries, updatePosition } from "@/api";
 	import useAppStore from "@/stores/App";
 	import ConfirmDialog from "../portfolio/ConfirmDialog.vue";
 
@@ -165,8 +181,9 @@
 	// UI
 	const requestError = ref("");
 	const editingId = ref(null);
-	// sector_override is "" when the asset's own sector is used
-	const draft = ref({ percent_allocation: 0, balance: 0, sector_override: "" });
+	// An override is "" when the asset's own sector or industry is used
+	const draft = ref({ percent_allocation: 0, balance: 0, sector_override: "", industry_override: "" });
+	const industries = ref([]);
 
 	// Deletion stuff
 	const assetToDeleteId = ref(null);
@@ -233,6 +250,18 @@
 		];
 	};
 
+	const industryOptions = (a) =>
+	{
+		const names = new Set(industries.value);
+
+		if (a.industry_override) names.add(a.industry_override);
+
+		return [
+			{ title: `Default (${a.industry})`, value: "" },
+			...[...names].sort().map((name) => ({ title: name, value: name })),
+		];
+	};
+
 	const toggleEdit = (a) =>
 	{
 		if (editingId.value === a.id)
@@ -246,6 +275,7 @@
 			percent_allocation: Number(a.percent_allocation),
 			balance: Number(a.balance),
 			sector_override: a.sector_override ?? "",
+			industry_override: a.industry_override ?? "",
 		};
 		editingId.value = a.id;
 	};
@@ -294,7 +324,9 @@
 				{
 					balance: draft.value.balance,
 					percent_allocation: draft.value.percent_allocation,
-					sector_override: draft.value.sector_override || null,
+					// The industry decides the sector, so only one of the two is saved
+					sector_override: draft.value.industry_override ? null : draft.value.sector_override || null,
+					industry_override: draft.value.industry_override || null,
 				}
 			);
 		}
@@ -309,6 +341,19 @@
 
 		emit("assets-changed");
 	};
+
+	onMounted(async () =>
+	{
+		try
+		{
+			industries.value = await getIndustries();
+		}
+		catch (error)
+		{
+			// The asset's own industry can still be picked
+			console.warn(errorMessage(error, "Couldn't load the industry list."));
+		}
+	});
 </script>
 
 <style scoped lang="scss">
@@ -320,7 +365,7 @@
 	}
 
 	.holdings {
-		min-width: 760px;
+		min-width: 960px;
 	}
 
 	.asset {
