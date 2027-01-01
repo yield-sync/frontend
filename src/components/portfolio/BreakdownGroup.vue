@@ -6,7 +6,7 @@
 		</div>
 
 		<div class="pie__body">
-			<div v-show="held || showTarget" class="pie__charts">
+			<div v-show="held || showTarget || showAssigned" class="pie__charts">
 				<figure v-show="showTarget" class="pie__chart">
 					<div class="pie__canvas">
 						<canvas ref="targetRef" role="img" :aria-label="`${title || view} target allocation`"></canvas>
@@ -14,11 +14,18 @@
 					<figcaption>Target</figcaption>
 				</figure>
 
+				<figure v-show="showAssigned" class="pie__chart">
+					<div class="pie__canvas">
+						<canvas ref="assignedRef" role="img" :aria-label="`${title || view} actual target`"></canvas>
+					</div>
+					<figcaption>Actual Target</figcaption>
+				</figure>
+
 				<figure v-show="held" class="pie__chart">
 					<div class="pie__canvas">
 						<canvas ref="currentRef" role="img" :aria-label="`${title || view} actual allocation`"></canvas>
 					</div>
-					<figcaption v-if="showTarget">Actual</figcaption>
+					<figcaption v-if="showTarget || showAssigned">Actual</figcaption>
 				</figure>
 			</div>
 
@@ -113,7 +120,7 @@
 			type: String,
 			required: true,
 		},
-		// [{ label, name, value, target }], target null if none is set
+		// [{ label, name, value, target, assigned }], target null if none is set
 		items: {
 			type: Array,
 			required: true,
@@ -141,13 +148,18 @@
 	const requestError = ref("");
 	const currentRef = ref(null);
 	const targetRef = ref(null);
+	const assignedRef = ref(null);
 
 	let currentChart = null;
 	let targetChart = null;
+	let assignedChart = null;
 
 	const hasTargets = computed(() => props.items.some((i) => i.target > 0));
 
 	const showTarget = computed(() => hasTargets.value);
+
+	/** Whether any holding here has a Target Percent of its own */
+	const showAssigned = computed(() => props.items.some((i) => i.assigned > 0));
 
 	const savedTarget = (name) =>
 	{
@@ -234,7 +246,7 @@
 	const rows = computed(() =>
 	{
 		// A group with a target of 0 stays listed so it can still be edited
-		const listed = props.items.filter((i) => i.value > 0 || i.target !== null);
+		const listed = props.items.filter((i) => i.value > 0 || i.assigned > 0 || i.target !== null);
 
 		listed.sort((a, b) => b.value - a.value || (b.target ?? 0) - (a.target ?? 0));
 
@@ -280,15 +292,23 @@
 				label: props.view === "industry" ? "Other industries" : "Other sectors",
 				value: rest.reduce((sum, r) => sum + r.value, 0),
 				target: rest.reduce((sum, r) => sum + r.target, 0),
+				assigned: rest.reduce((sum, r) => sum + r.assigned, 0),
 				color: rest[0].color,
 			});
 		}
 
-		return unallocatedRow.value ? [...result, unallocatedRow.value] : result;
+		// What the holdings' Target Percents don't add up to
+		const assigned = result.reduce((sum, r) => sum + r.assigned, 0);
+		const unassigned = Math.max(0, 100 - assigned);
+		const rest = unallocatedRow.value ?? { label: "Unallocated", value: 0, target: 0, color: chartColors.tick };
+
+		if (unallocatedRow.value || unassigned > 0.015) result.push({ ...rest, assigned: unassigned });
+
+		return result;
 	});
 
 	/**
-	* @param key "value" for the current chart, "target" for the target chart
+	* @param key "value" for the actual chart, "target" for the target chart, "assigned" for the actual target chart
 	*/
 	const chartData = (key) =>
 	{
@@ -330,6 +350,7 @@
 	{
 		currentChart = createChart(currentRef.value, "value");
 		targetChart = createChart(targetRef.value, "target");
+		assignedChart = createChart(assignedRef.value, "assigned");
 	});
 
 	watch(slices, () =>
@@ -339,12 +360,16 @@
 
 		targetChart.data = chartData("target");
 		targetChart.update();
+
+		assignedChart.data = chartData("assigned");
+		assignedChart.update();
 	});
 
 	onBeforeUnmount(() =>
 	{
 		currentChart.destroy();
 		targetChart.destroy();
+		assignedChart.destroy();
 	});
 </script>
 
