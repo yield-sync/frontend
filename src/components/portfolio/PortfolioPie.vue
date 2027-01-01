@@ -242,6 +242,8 @@
 			options: {
 				maintainAspectRatio: false,
 				plugins: {
+					// The list beside the pies is the legend; other charts register Chart.js's Legend globally
+					legend: { display: false },
 					tooltip: {
 						callbacks: {
 							label: (item) => ` ${item.parsed.toFixed(2)}%`,
