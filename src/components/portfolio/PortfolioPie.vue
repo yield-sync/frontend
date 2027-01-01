@@ -27,6 +27,10 @@
 			Nothing to compare yet. Add holdings or set a target to see how your portfolio lines up.
 		</p>
 
+		<p v-if="hasUnpriced" class="hud-muted mt-3">
+			Holdings without a price are left out of the actual percents.
+		</p>
+
 		<p v-if="!hasTargets" class="hud-muted mt-3">
 			Set a {{ sliceBy }} target to see the target chart.
 		</p>
@@ -81,7 +85,8 @@
 	{
 		if (sliceBy.value === "sector")
 		{
-			const held = props.positions.length > 0;
+			// Nothing to split up until something held has a price
+			const held = props.sectors.some((s) => Number(s.actual_percent) > 0);
 
 			return [{ title: "", note: "", held, items: props.sectors.map((s) => toItem(s.sector, s)) }];
 		}
@@ -101,6 +106,8 @@
 			};
 		});
 	});
+
+	const hasUnpriced = computed(() => props.positions.some((p) => p.price === null));
 
 	const isEmpty = computed(() =>
 	{
