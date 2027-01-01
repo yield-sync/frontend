@@ -399,13 +399,18 @@
 		flex-wrap: wrap;
 		align-items: flex-start;
 		justify-content: center;
-		gap: 40px;
+		gap: 16px;
 	}
 
+	// One row, a cell per chart
 	.pie__charts {
-		display: flex;
-		flex-direction: column;
-		gap: 24px;
+		flex-basis: 100%;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 16px;
+		padding: 20px;
+		border: 1px dashed $grid;
 	}
 
 	.pie__chart {
@@ -419,8 +424,10 @@
 
 	.pie__canvas {
 		position: relative;
-		width: 220px;
+		width: 100%;
+		max-width: 220px;
 		height: 220px;
+		margin: 0 auto;
 	}
 
 	.pie__legend {
