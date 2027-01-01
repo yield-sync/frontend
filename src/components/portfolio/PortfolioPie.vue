@@ -6,7 +6,6 @@
 			<div class="hud-seg" role="group" aria-label="Slice by">
 				<button type="button" :aria-pressed="sliceBy === 'sector'" @click="sliceBy = 'sector'">Sector</button>
 				<button type="button" :aria-pressed="sliceBy === 'industry'" @click="sliceBy = 'industry'">Industry</button>
-				<button type="button" :aria-pressed="sliceBy === 'position'" @click="sliceBy = 'position'">Position</button>
 			</div>
 		</div>
 
@@ -28,7 +27,7 @@
 			Nothing to compare yet. Add holdings or set a target to see how your portfolio lines up.
 		</p>
 
-		<p v-if="sliceBy !== 'position' && !hasTargets" class="hud-muted mt-3">
+		<p v-if="!hasTargets" class="hud-muted mt-3">
 			Set a {{ sliceBy }} target to see the target chart.
 		</p>
 
@@ -77,25 +76,13 @@
 		};
 	};
 
-	/** One block for sectors or positions; for industries, one per sector */
+	/** One block for sectors; for industries, one per sector */
 	const blocks = computed(() =>
 	{
-		const held = props.positions.length > 0;
-
-		if (sliceBy.value === "position")
-		{
-			const items = props.positions.map((p) =>
-			{
-				const label = p.symbol?.toUpperCase() || p.name;
-
-				return { label, value: Number(p.percent_allocation), target: null };
-			});
-
-			return [{ title: "", note: "", held, items }];
-		}
-
 		if (sliceBy.value === "sector")
 		{
+			const held = props.positions.length > 0;
+
 			return [{ title: "", note: "", held, items: props.sectors.map((s) => toItem(s.sector, s)) }];
 		}
 

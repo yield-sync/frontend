@@ -95,7 +95,7 @@
 					</VBtn>
 				</form>
 
-				<p v-if="requestError && view !== 'position'" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
+				<p v-if="requestError" class="hud-alert mb-4" role="alert">{{ requestError }}</p>
 			</template>
 		</PortfolioPie>
 	</section>
