@@ -392,7 +392,7 @@
 		flex-wrap: wrap;
 		align-items: flex-start;
 		justify-content: center;
-		gap: 40px;
+		gap: 48px;
 	}
 
 	.pie__charts {
@@ -433,7 +433,6 @@
 
 	// Name, drift bar, current, target
 	.pie__legend--target {
-		flex: 0 1 auto;
 		min-width: 778px;
 
 		> li {
@@ -577,7 +576,7 @@
 		border-bottom: 0;
 
 		> li {
-			grid-template-columns: 36px 190px 240px 96px 214px;
+			grid-template-columns: 36px minmax(190px, 1fr) 240px 120px 214px;
 			column-gap: 0;
 			padding: 0;
 		}
