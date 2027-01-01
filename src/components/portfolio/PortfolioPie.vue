@@ -14,18 +14,18 @@
 
 		<div class="pie__body">
 			<div v-show="positions.length" class="pie__charts">
-				<figure class="pie__chart">
-					<div class="pie__canvas">
-						<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
-					</div>
-					<figcaption v-if="showTarget">Current</figcaption>
-				</figure>
-
 				<figure v-show="showTarget" class="pie__chart">
 					<div class="pie__canvas">
 						<canvas ref="targetRef" role="img" :aria-label="`Target allocation by ${sliceBy}`"></canvas>
 					</div>
 					<figcaption>Target</figcaption>
+				</figure>
+
+				<figure class="pie__chart">
+					<div class="pie__canvas">
+						<canvas ref="currentRef" role="img" :aria-label="`Current allocation by ${sliceBy}`"></canvas>
+					</div>
+					<figcaption v-if="showTarget">Current</figcaption>
 				</figure>
 			</div>
 
@@ -50,7 +50,7 @@
 							<span class="pie__status hud-num" :class="`is-${slice.drift.status}`">{{ slice.drift.text }}</span>
 						</template>
 					</div>
-					<span class="pie__current hud-num">{{ slice.value.toFixed(2) }}%</span>
+					<span class="pie__current hud-num" :class="`is-${slice.drift?.status}`">{{ slice.value.toFixed(2) }}%</span>
 					<template v-if="hasColumns">
 						<form v-if="slice.name" class="pie__edit" @submit.prevent="updateTarget(slice.name)" novalidate>
 							<input
@@ -487,6 +487,15 @@
 	.pie__swatch {
 		width: 12px;
 		height: 12px;
+	}
+
+	// Green when below the target, red when over it
+	.pie__current.is-under {
+		color: $mint;
+	}
+
+	.pie__current.is-over {
+		color: $flare;
 	}
 
 	// Share of the portfolio no target covers yet
