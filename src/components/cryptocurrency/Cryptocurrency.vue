@@ -17,6 +17,14 @@
 				<WatchButton :asset="{ coingecko_id: cryptocurrencyProfileResult.id }"/>
 			</header>
 
+			<StockChart
+				v-if="appStore.loggedIn"
+				:key="cryptocurrencyProfileResult.id"
+				class="mb-6"
+				:coingeckoId="cryptocurrencyProfileResult.id"
+			/>
+			<p v-else class="hud-muted mb-6">Log in to see the price chart.</p>
+
 			<section class="hud-panel">
 				<dl class="profile">
 					<dt>CoinGecko ID</dt>
@@ -46,9 +54,12 @@
 	} from "vue";
 	import { useRoute } from "vue-router";
 	import { errorMessage, getCryptocurrency } from "@/api";
+	import StockChart from "@/components/stock/StockChart.vue";
 	import WatchButton from "@/components/watchlist/WatchButton.vue";
+	import useAppStore from "@/stores/App";
 
 	const route = useRoute();
+	const appStore = useAppStore();
 
 
 	const props = defineProps({

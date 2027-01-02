@@ -578,6 +578,19 @@ export async function getCandles(cik: string, timeframe: Timeframe, limit: numbe
 /* Cryptocurrency */
 
 /**
+* Newest `limit` candles of a coin, oldest first (login needed)
+*/
+export async function getCryptocurrencyCandles(id: string, timeframe: Timeframe, limit: number): Promise<Candle[]>
+{
+	const { data } = await http.get<{ candles: Candle[] }>(
+		`/cryptocurrency/${encodeURIComponent(id)}/candles`,
+		{ params: { timeframe, limit } }
+	);
+
+	return data.candles;
+}
+
+/**
 * Database-only search (no login needed)
 */
 export async function searchCryptocurrencies(query: string, limit = 25): Promise<Cryptocurrency[]>

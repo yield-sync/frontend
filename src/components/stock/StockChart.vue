@@ -25,7 +25,7 @@
 			<div v-if="loading" class="chart__state hud-muted">Loading chart…</div>
 			<div v-else-if="requestError" class="chart__state hud-muted">{{ requestError }}</div>
 			<div v-else-if="candles.length === 0" class="chart__state">
-				<span>No {{ selectedCandleInterval }} candles yet for this stock.</span>
+				<span>No {{ selectedCandleInterval }} candles yet for this {{ props.coingeckoId ? "coin" : "stock" }}.</span>
 				<span class="hud-muted">They appear once the candle generator has recorded this interval.</span>
 			</div>
 			<template v-else>
@@ -40,7 +40,7 @@
 	import "chartjs-adapter-date-fns";
 	import { onMounted, ref } from "vue";
 
-	import { errorMessage, getCandles } from "@/api";
+	import { errorMessage, getCandles, getCryptocurrencyCandles } from "@/api";
 	import StockChartLine from "./StockChartLine.vue";
 	import StockChartCandle from "./StockChartCandle.vue";
 
@@ -61,9 +61,13 @@
 	const requestError = ref("");
 
 	const props = defineProps({
+		/** A stock's CIK, or else a coin's CoinGecko id */
 		cik: [
 			String,
-		]
+		],
+		coingeckoId: [
+			String,
+		],
 	});
 
 	/**
@@ -119,7 +123,11 @@
 
 		try
 		{
-			candles.value = convertCandles(await getCandles(props.cik, timeframe, count));
+			const data = props.coingeckoId
+				? await getCryptocurrencyCandles(props.coingeckoId, timeframe, count)
+				: await getCandles(props.cik, timeframe, count);
+
+			candles.value = convertCandles(data);
 		}
 		catch (error)
 		{
