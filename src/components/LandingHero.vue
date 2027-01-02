@@ -77,7 +77,7 @@
 			<div class="sources__item">
 				<h2 class="sources__title">Stocks and crypto together</h2>
 				<p class="hud-muted">
-					Hold both in one portfolio. Crypto gets sectors of its own, like Layer 1 or Decentralized Lending.
+					Hold both in one portfolio. Crypto gets sectors of its own, and industries like DeFi - Layer 1 or DeFi - Lending.
 				</p>
 			</div>
 		</section>

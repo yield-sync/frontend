@@ -51,7 +51,15 @@
 				</form>
 
 				<form v-if="view === 'industry'" class="add-target" @submit.prevent="saveIndustryTarget" novalidate>
-					<h3 class="hud-section-title add-target__title">Set or update an industry target (% of its sector, optional)</h3>
+					<h3 class="hud-section-title add-target__title">Set or update an industry target (% of the sector, optional)</h3>
+
+					<VSelect
+						v-model="selectedIndustrySector"
+						:items="sectorOptions"
+						label="Sector"
+						hide-details
+						class="add-target__sector"
+					/>
 
 					<VAutocomplete
 						v-model="selectedIndustry"
@@ -198,6 +206,7 @@
 
 	const allIndustries = ref([
 	]);
+	const selectedIndustrySector = ref(null);
 	const selectedIndustry = ref(null);
 	const industryPercent = ref(10);
 	const savingIndustry = ref(false);
@@ -215,12 +224,14 @@
 
 	const selectedIndustryTarget = computed(() =>
 	{
-		const found = props.industries.find((i) => i.industry === selectedIndustry.value);
+		const found = props.industries.find(
+			(i) => i.sector === selectedIndustrySector.value && i.industry === selectedIndustry.value
+		);
 
 		return found && found.target_percent !== null ? Number(found.target_percent) : null;
 	});
 
-	watch([selectedIndustry, selectedIndustryTarget], () =>
+	watch([selectedIndustrySector, selectedIndustry, selectedIndustryTarget], () =>
 	{
 		industryPercent.value = selectedIndustryTarget.value ?? 10;
 	});
@@ -244,9 +255,9 @@
 
 		requestError.value = "";
 
-		if (!selectedIndustry.value)
+		if (!selectedIndustrySector.value || !selectedIndustry.value)
 		{
-			requestError.value = "Choose an industry first.";
+			requestError.value = "Choose a sector and an industry first.";
 
 			return;
 		}
@@ -255,7 +266,12 @@
 
 		try
 		{
-			await setIndustryAllocation(props.portfolio_id, selectedIndustry.value, industryPercent.value);
+			await setIndustryAllocation(
+				props.portfolio_id,
+				selectedIndustrySector.value,
+				selectedIndustry.value,
+				industryPercent.value
+			);
 
 			emit("targets-changed");
 		}
@@ -277,7 +293,11 @@
 
 		try
 		{
-			await deleteIndustryAllocation(props.portfolio_id, selectedIndustry.value);
+			await deleteIndustryAllocation(
+				props.portfolio_id,
+				selectedIndustrySector.value,
+				selectedIndustry.value
+			);
 
 			emit("targets-changed");
 		}
