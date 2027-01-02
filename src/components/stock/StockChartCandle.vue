@@ -18,6 +18,7 @@
 	import { onMounted, ref } from "vue";
 
 	import { chartColors } from "@/plugins/chart-theme";
+	import { formatPrice } from "@/plugins/format-price";
 
 
 	Chart.register(
@@ -114,10 +115,10 @@
 								const item = tooltipItems[0];
 								const { o, h, l, c } = item.raw;
 								return [
-									`Open: $${o.toFixed(2)}`,
-									`High: $${h.toFixed(2)}`,
-									`Low: $${l.toFixed(2)}`,
-									`Close: $${c.toFixed(2)}`,
+									`Open: ${formatPrice(o)}`,
+									`High: ${formatPrice(h)}`,
+									`Low: ${formatPrice(l)}`,
+									`Close: ${formatPrice(c)}`,
 								];
 							}
 						}
@@ -146,7 +147,7 @@
 						ticks: {
 							callback: (value) =>
 							{
-								return `$${Number(value).toFixed(2)}`;
+								return formatPrice(Number(value));
 							},
 						},
 						grid: {

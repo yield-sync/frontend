@@ -22,6 +22,7 @@
 	import { onMounted, ref } from "vue";
 
 	import { chartColors } from "@/plugins/chart-theme";
+	import { formatPrice } from "@/plugins/format-price";
 
 	Chart.register(
 		CategoryScale,
@@ -130,7 +131,7 @@
 						callbacks: {
 							label: (item) =>
 							{
-								return ` $${Number(item.parsed.y).toFixed(2)}`;
+								return ` ${formatPrice(Number(item.parsed.y))}`;
 							},
 						},
 					}
@@ -210,7 +211,7 @@
 					y: {
 						position: "right",
 						ticks: {
-							callback: (v) => `$${v.toFixed(2)}`,
+							callback: (v) => formatPrice(Number(v)),
 						},
 						grid: {
 							color: chartColors.grid,
