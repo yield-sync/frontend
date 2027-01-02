@@ -99,8 +99,7 @@
 									<VSelect
 										v-model="draft.sector_override"
 										:items="sectorOptions(a)"
-										:disabled="Boolean(draft.industry_override)"
-										:label="draft.industry_override ? 'Sector (set by industry)' : 'Sector'"
+										label="Sector"
 										density="compact"
 										hide-details
 										class="edit__sector"
@@ -324,8 +323,7 @@
 				{
 					balance: draft.value.balance,
 					percent_allocation: draft.value.percent_allocation,
-					// The industry decides the sector, so only one of the two is saved
-					sector_override: draft.value.industry_override ? null : draft.value.sector_override || null,
+					sector_override: draft.value.sector_override || null,
 					industry_override: draft.value.industry_override || null,
 				}
 			);

@@ -202,15 +202,18 @@
 		{
 			if (draft === "" || draft === null)
 			{
-				const remove = byIndustry ? deleteIndustryAllocation : deleteSectorAllocation;
-
-				await remove(props.portfolioId, name);
+				// An industry block is titled by its sector
+				await (byIndustry
+					? deleteIndustryAllocation(props.portfolioId, props.title, name)
+					: deleteSectorAllocation(props.portfolioId, name));
 			}
 			else
 			{
-				const save = byIndustry ? setIndustryAllocation : setSectorAllocation;
+				const percent = Math.min(100, Math.max(0, Number(draft)));
 
-				await save(props.portfolioId, name, Math.min(100, Math.max(0, Number(draft))));
+				await (byIndustry
+					? setIndustryAllocation(props.portfolioId, props.title, name, percent)
+					: setSectorAllocation(props.portfolioId, name, percent));
 			}
 
 			emit("targets-changed");
